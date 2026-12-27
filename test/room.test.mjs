@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { PLACES, READ, times, worth, when, hm, CITIES } from '../lib/room.mjs';
-import { countWeek, total } from '../lib/count.mjs';
+import { QUESTIONS, countWeek, only, total } from '../lib/count.mjs';
 import { outdoorLux } from '../lib/dusk.mjs';
 import { edgeRatio, lit, roomLux } from '../lib/light.mjs';
 import { page, passing } from '../lib/page.mjs';
@@ -30,3 +30,4 @@ test('답에서 이름, 어두운 방, 럭스를 센다', () => {
   assert.deepEqual([c.answers, c.dark, c.lux, c.named.cube26, c.named.cube], [3, 1, 1, 1, undefined]);
 });
 test('첫 HTML에 출처, 측정 주, 질문 링크, 결과가 들어 있다', () => { for (const s of ['출처: GenRank.com', '11월 1일 주', 'https://www.genrank.com/ko-kr/q/', '안 보인다', '2.9배']) assert.ok(html.includes(s), s); assert.ok(!/grk_|undefined|NaN/.test(html)); });
+test('질문 쪽에는 그 질문의 답에 나온 기계만 걸린다', () => { let n = 0; for (const q of Object.keys(QUESTIONS)) { const E = only(D, weeks, q); n += E.sum.answers; assert.ok(E.sum.answers > 0 && E.sum.dark <= E.sum.answers); for (const id of Object.keys(D.projectors)) assert.equal(id in E.projectors, !!D.sum.asked[id]?.[q]); } assert.equal(n, D.sum.answers); });

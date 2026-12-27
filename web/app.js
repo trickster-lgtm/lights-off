@@ -51,7 +51,7 @@ function layout() {
     const rw = w / 2, top = low ? 84 : 168, under = low ? 46 : 66, base = low ? 0 : 96; mh = Math.min(rw * (low ? 0.62 : 0.72) * 9 / 16, H - top - under - base);
     const my = top + Math.max(0, H - top - under - base - mh) * 0.45, mx = Math.max(16, rw * 0.075); box = [0, rw].map((x) => ({ x, y: 0, w: rw, h: H, mx, my }));
   } else {
-    const ta = big ? 92 : 68, ua = big ? 46 : 38, tb = big ? 176 : 122, ub = big ? 190 : 118; mh = Math.min((w - 32) * 9 / 16, (H - ta - ua - tb - ub) / 2);
+    const ta = big ? 134 : 98, ua = big ? 46 : 38, tb = big ? 176 : 122, ub = big ? 190 : 118; mh = Math.min((w - 32) * 9 / 16, (H - ta - ua - tb - ub) / 2);
     const free = Math.max(0, H - ta - ua - tb - ub - 2 * mh), mx = big ? (w - mh * 16 / 9) / 2 : 16, ha = ta + mh + ua + free * 0.25; box = [{ x: 0, y: 0, w, h: ha, mx, my: ta + free * 0.15 }, { x: 0, y: ha, w, h: H - ha, mx, my: tb + free * 0.2 }];
   }
   const mw = mh * 16 / 9; cv.width = w * k; cv.height = h * k;
@@ -83,7 +83,7 @@ function draw(ms) {
     } else {
       const v = Math.min(1, 0.79 * amb * Math.exp(eyes[i])); stage.style.setProperty(`--wall${i}`, `rgb(${[1, 0.98, 0.94].map((c) => Math.round(225 * c * v ** 0.45 + 8)).join()})`); $(i ? 'flat' : 'flat0').style.opacity = Math.min(1, 1.1 - 1 / times(q.w, amb));
     }
-    const night = (q.c * 1.06 + q.l * 0.8 + LUX.rest) * 0.79 * Math.exp(eyes[i]) < 0.235; for (const e of i ? [$('say'), $('name'), $('lamp')] : [$('ai'), $('aix')]) e.classList.toggle('night', night);
+    const night = (q.c * 1.06 + q.l * 0.8 + LUX.rest) * 0.79 * Math.exp(eyes[i]) < 0.235; for (const e of i ? [$('say'), $('name'), $('lamp')] : [$('what'), $('ai'), $('aix')]) e.classList.toggle('night', night);
   });
   if (!jump) requestAnimationFrame(draw);
 }

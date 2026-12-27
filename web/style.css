@@ -3,11 +3,12 @@ body{background:#17191d;color:#f1eee6;font:17px/1.6 "Noto Sans KR","Apple SD Got
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}button{font:inherit;color:inherit;cursor:pointer}[hidden]{display:none!important}
 #stage{position:relative;height:100svh;min-height:580px;overflow:hidden;color:#141414;background:linear-gradient(var(--wall0,#cfcac0) 50%,var(--wall1,#cfcac0) 50%)}
 #c{position:absolute;inset:0;width:100%;height:100%}#flat,#flat0{position:absolute;left:var(--bx);top:var(--by);width:var(--bw)}#flat0{left:var(--ax);top:var(--ay)}
-#ai,#aix,#say,#name{position:absolute;margin:0;transition:color .5s}#ai.night,#aix.night,#say.night,#name.night,#lamp.night{color:#f2efe7}
+#what,#ai,#aix,#say,#name{position:absolute;margin:0;transition:color .5s}#what.night,#ai.night,#aix.night,#say.night,#name.night,#lamp.night{color:#f2efe7}
 #ai{left:var(--ax,16px);top:calc(var(--ay,110px) - 9px);transform:translateY(-100%);width:max(var(--aw,340px),328px);max-width:none;border:0;padding:0;font-weight:700;font-size:clamp(18px,1.5vmin + 12px,26px);line-height:1.35}#ai cite{font-size:13px;font-weight:400;color:inherit;margin-top:2px}
+#what{left:var(--ax,16px);top:10px;font-size:clamp(17px,1.6vmin + 10px,28px);line-height:1.35;font-weight:700}#ai{font-weight:400!important}
 #aix{left:var(--ax,16px);top:calc(var(--ay2,320px) + 5px);font-size:15px;line-height:1.45}
 #say{left:var(--bx,16px);top:calc(var(--by,480px) - 10px);transform:translateY(-100%);width:max(var(--bw,340px),328px)}
-h1{font-size:clamp(38px,6vmin + 14px,72px);line-height:1.1;letter-spacing:-.03em}#sub{font-size:clamp(17px,1.2vmin + 11px,22px);line-height:1.4;margin-top:4px;white-space:pre-line}
+#head{font-weight:700;margin:0;font-size:clamp(38px,6vmin + 14px,72px);line-height:1.1;letter-spacing:-.03em}#sub{font-size:clamp(17px,1.2vmin + 11px,22px);line-height:1.4;margin-top:4px;white-space:pre-line}
 #name{left:var(--bx,16px);top:calc(var(--by2,700px) + 6px);width:calc(var(--br,350px) - var(--bx,16px) - 62px);font-size:15px;line-height:1.4}#name small{display:block;font-size:13px}#back,#note button{border:0;background:none;padding:6px 0;min-height:36px;text-decoration:underline;text-underline-offset:3px}
 #back{position:absolute;right:0;top:0;font-size:15px;min-height:44px!important}
 #bar{position:absolute;left:0;right:0;bottom:0;height:76px;display:flex;background:#ffce3e}
@@ -28,5 +29,6 @@ table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.4}th,td{t
 #meas{position:fixed;inset:0;z-index:9;background:#17191d;display:flex;flex-direction:column;justify-content:space-between;overflow:auto}#meas>div{max-width:560px;width:100%;margin:0 auto;padding:36px 20px}#meas ol{padding-left:22px;font-size:20px;margin:0 0 18px}#meas li{margin:10px 0}.addr{font-size:22px;margin-top:18px;color:#ffce3e}.why{color:#ffce3e;font-size:19px;margin-bottom:18px}.two{display:flex;position:sticky;bottom:0}.two button{flex:1;height:84px;border:0}.two .off{background:#33363b}#meas.lit{cursor:none}
 @media(min-width:760px){.place ol{grid-template-columns:repeat(9,1fr)}#months{grid-template-columns:repeat(6,1fr)}}@media(min-width:1100px){.place ol{grid-template-columns:repeat(13,1fr)}.place a{font-size:14px}}
 @media(max-width:480px){table{font-size:14.5px}thead th{font-size:13px}tbody td{padding-top:15px}}
-@media(orientation:landscape) and (max-height:520px){#stage{min-height:340px}#bar{height:52px}h1{font-size:26px}#sub,#ai{font-size:14px}#say,#ai{width:auto}#ai cite,#name,#aix{font-size:12px}#name small{font-size:11px}#name{top:calc(var(--by2) + 2px)}}
+@media(orientation:landscape) and (max-height:520px){#stage{min-height:340px}#bar{height:52px}#what{top:5px;font-size:15px}#head{font-size:26px}#sub,#ai{font-size:14px}#say,#ai{width:auto}#ai cite,#name,#aix{font-size:12px}#name small{font-size:11px}#name{top:calc(var(--by2) + 2px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#ways{display:flex;flex-wrap:wrap;gap:4px 22px}#ways a{padding:9px 0;min-height:44px}#ways a[aria-current]{text-decoration:none;font-weight:700;color:#ffce3e}
