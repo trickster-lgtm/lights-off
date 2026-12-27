@@ -2,7 +2,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { openChrome } from './chrome.mjs';
 import { serve } from './serve.mjs';
-const CSS = '#bar button{font-size:0!important}#bar{height:0!important}#stage{height:630px!important}.x{}#name p{font-size:24px}html{overflow:hidden}h1{font-size:76px!important}#sub{font-size:28px!important}';
+const CSS = '#bar{height:0!important;overflow:hidden}#stage{height:630px!important}html{overflow:hidden}h1{font-size:62px!important}#sub{font-size:23px!important}#ai{font-size:24px!important}#name,#aix{font-size:18px!important}';
 const ids = Object.keys(JSON.parse(await readFile('data/projectors.json', 'utf8'))), s = await serve('dist'), c = await openChrome();
 await mkdir('dist/og', { recursive: true });
 try {

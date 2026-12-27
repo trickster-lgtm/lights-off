@@ -25,14 +25,14 @@ const camera = `(()=>{window.room=0;const un=(g)=>{const v=g/255;return v<=.0404
 try {
   await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
   await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await c.send('Page.addScriptToEvaluateOnNewDocument', { source: camera });
-  await c.goto('about:blank'); c.goto(url).catch(() => {}); await until('note', (t) => t === NOTICE.slow); await click('#go'); assert.equal(await text('head'), '이제 보인다'); await until('note', (t) => t === ''); console.log('늦을 때: 알리고, 단추는 눌리고, 오면 지움');
+  await c.goto('about:blank'); c.goto(url).catch(() => {}); await until('note', (t) => t === NOTICE.slow); assert.match(await text('sub'), /3,000루멘 벽보다 흐리다/); await click('#go'); assert.equal(await text('head'), '이제 보인다'); assert.match(await text('sub'), /3,000루멘 벽보다 또렷하다/); await until('note', (t) => t === ''); console.log('늦을 때: 알리고, 단추는 눌리고, 오면 지움');
   mode = 'fail'; await c.goto('about:blank'); await c.goto(url); await until('note', (t) => t.startsWith(NOTICE.failed)); await click('#go'); await click('#go'); assert.equal(await text('head'), '극장이 된다'); console.log('못 받을 때: 알리고, 글과 단추는 그대로 됨');
   mode = 'ok'; await click('#note button'); await until('note', (t) => t === ''); console.log('다시 받기: 됨');
   await click('#go'); assert.ok(await c.evaluate('!document.getElementById("meas").hidden')); await click('#meas .big'); await wait(400); assert.equal(await c.evaluate('document.querySelector(".why").textContent'), NOTICE.denied); console.log('카메라를 거절했을 때: 알리고 다시 잴 수 있음');
   for (const room of [125, 15, 1]) {
     await c.evaluate(`window.room=${room}`); await click('#meas .big'); for (let i = 0; i < 45 && !(await c.evaluate('document.getElementById("meas").hidden')); i++) await wait(1000);
-    const s = await text('sub'), got = Number(s.match(/([\d.]+)럭스/)?.[1]); console.log(`가짜 카메라 ${room}럭스: ${await text('head')}, ${s}`); assert.ok(got > room / 2 && got < room * 2); await click('#go');
+    const s = await text('lx'), got = Number(s.match(/([\d.]+)럭스/)?.[1]); console.log(`가짜 카메라 ${room}럭스: ${await text('head')}, ${s}, 위 벽은 ${await text('aix')}`); assert.ok(got > room / 2 && got < room * 2); await click('#go');
   }
-  await click('#meas .off'); await click('#pick button:nth-child(3)'); assert.match(await text('sub'), /15럭스쯤/); console.log('못 재는 폰: 켜 둔 등을 고르면 됨');
+  await click('#meas .off'); await click('#pick button:nth-child(3)'); assert.match(await text('lx'), /15럭스쯤/); console.log('못 재는 폰: 켜 둔 등을 고르면 됨');
   await click('#cities [data-c="부산"]'); assert.equal(await text('city-t'), '부산'); await c.evaluate(`URL.createObjectURL=(b)=>{b.text().then((t)=>{window.ics=t});return 'blob:x'};HTMLAnchorElement.prototype.click=()=>{}`); await c.evaluate('document.getElementById("cal").onclick()'); await wait(200); assert.match(await c.evaluate('window.ics'), /BEGIN:VEVENT[\s\S]+DTSTART:\d{8}T\d{6}Z[\s\S]+TRIGGER:-PT10M/); console.log('달력 파일: 됨');
 } finally { await c.close(); server.close(); server.closeAllConnections(); }
