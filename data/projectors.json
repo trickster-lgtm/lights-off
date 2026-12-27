@@ -11,7 +11,7 @@
   "pa503": { "name": "뷰소닉 PA503W", "lumen": 4000, "unit": "안시루멘", "src": "https://www.viewsonic.com/us/pa503w.html", "find": "PA503W" },
   "gv50": { "name": "벤큐 GV50", "lumen": 500, "unit": "안시루멘", "src": "https://www.benq.com/en-us/projector/portable/gv50.html", "find": "GV50" },
   "tk710": { "name": "벤큐 TK710", "lumen": 3200, "unit": "안시루멘", "src": "https://www.benq.com/ko-kr/projector/gaming/tk710.html", "find": "TK710" },
-  "fh02": { "name": "엡손 CO-FH02", "lumen": 3000, "unit": "루멘", "src": "https://epson.com.au/products/projector/CO-FH02.asp", "find": "CO-?FH02" },
+  "fh02": { "name": "엡손 CO-FH02", "lumen": 3000, "unit": "루멘", "src": "https://www.epson.co.kr/%EA%B0%80%EC%A0%95%EC%9A%A9-%EC%A0%9C%ED%92%88/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%84%B0/%ED%88%AC%EC%82%AC%ED%98%95-%ED%94%84%EB%A1%9C%EC%A0%9D%ED%84%B0/CO-FH02/p/V11HA85051", "find": "CO-?FH02" },
   "w01": { "name": "엡손 CO-W01", "lumen": 3000, "unit": "루멘", "src": "https://epson.com.au/products/projector/CO-W01.asp", "find": "CO-?W01" },
   "mogo4": { "name": "XGIMI 모고 4", "lumen": 450, "unit": "ISO 루멘", "find": "모고 ?4|MoGo ?4" },
   "mogo3": { "name": "XGIMI 모고 3 프로", "lumen": 450, "unit": "ISO 루멘", "find": "모고 ?3|MoGo ?3" },
