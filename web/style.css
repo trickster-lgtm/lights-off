@@ -6,7 +6,7 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}button{f
 #say,#name{position:absolute;left:var(--x);max-width:min(calc(100% - var(--x) - 16px),760px)}
 #say{top:calc(var(--y) - 20px);transform:translateY(-100%)}
 h1{font-size:clamp(40px,9vmin + 6px,84px);line-height:1.1;letter-spacing:-.03em}#sub{font-size:clamp(17px,1.6vmin + 10px,24px);line-height:1.45;margin-top:6px;white-space:pre-line;text-wrap:pretty}
-#name{top:calc(var(--y2) + 8px);font-size:15px}#back,#note button{border:0;background:none;padding:8px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#name{top:calc(var(--y2) + 8px);font-size:15px;line-height:1.45}#name small{display:block;font-size:13px}#back,#note button{border:0;background:none;padding:8px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
 #bar{position:absolute;left:0;right:0;bottom:0;height:84px;display:flex}
 #bar button,.big{flex:1;border:0;background:#ffce3e;color:#17191d;font-weight:700;font-size:clamp(18px,1.5vmin + 13px,24px);line-height:1.2;padding:0 10px}#cal{border-left:2px solid #17191d!important}
 #bar button:hover,.big:hover{background:#ffd95f}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}#bar button:focus-visible,.big:focus-visible{outline:4px solid #17191d;outline-offset:-8px}
