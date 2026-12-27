@@ -1,4 +1,4 @@
-import { LUX, M2, PLACES, HEAD, times, num, level, worth, when, hm } from './lib/room.mjs';
+import { READ, LUX, M2, PLACES, HEAD, times, num, level, worth, when, hm } from './lib/room.mjs';
 import { NOTICE, STALE_DAYS, picture } from './lib/notice.mjs';
 import { ask } from './wall.js';
 const $ = (i) => document.getElementById(i), stage = $('stage'), cv = $('c'), still = matchMedia('(prefers-reduced-motion: reduce)'), data = document.body.dataset;
@@ -104,9 +104,18 @@ function tell() {
   $('lamp').hidden = own !== null; $('lamp').setAttribute('aria-pressed', on.lamp);
 }
 const flip = (f) => { f(); tell(); if (still.matches || !gl) requestAnimationFrame(draw); };
-const set = (lux) => { flip(() => { own = lux; }); scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' }); };
+// 한 번 잰 벽은 이 기기에만 남긴다. 다시 열거나 다른 프로젝터를 보면 그 벽에서 시작한다
+const keep = (lux) => { try { if (lux === null) localStorage.removeItem('wall'); else localStorage.setItem('wall', lux); } catch { /* 저장을 막은 브라우저 */ } };
+function mine() {
+  const list = [...document.querySelectorAll('.place:not(#mine)')]; let sec = $('mine'); if (own === null) { sec?.remove(); return; }
+  if (!sec) { sec = list.at(-1).cloneNode(true); sec.id = 'mine'; list[0].before(sec); }
+  sec.dataset.lux = own; sec.querySelector('h3').textContent = `우리 집 벽, ${lx(own)}럭스쯤`; let n = 0; const as = [...sec.querySelectorAll('a')];
+  for (const a of as) { const x = times(+a.dataset.l, own); if (x >= READ) n++; a.querySelector('i').textContent = `${a.title} ${num(x)}배`; }
+  sec.querySelector('b').textContent = `${as.length}대 가운데 ${n}대`; if (pic) tiles(pic, [sec]);
+}
+const set = (lux) => { flip(() => { own = lux; }); keep(lux); mine(); scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' }); };
 $('go').onclick = () => { if (own !== null || (!on.ceil && !on.lamp)) return ask(set); flip(() => { if (on.ceil) on.ceil = false; else on.lamp = false; }); };
-$('back').onclick = () => flip(() => { own = null; on.ceil = on.lamp = true; });
+$('back').onclick = () => { if (own !== null) keep(null); flip(() => { own = null; on.ceil = on.lamp = true; }); mine(); };
 $('lamp').onclick = () => flip(() => { on.lamp = !on.lamp; });
 document.querySelector('[data-measure]').onclick = () => ask(set);
 for (const b of document.querySelectorAll('#pick button')) b.onclick = () => set(+b.dataset.lux);
@@ -125,9 +134,11 @@ function place() {
 $('cities').onclick = (e) => { const c = e.target.dataset?.c; if (!c) return; city = c; try { localStorage.setItem('city', c); } catch { /* 저장을 막은 브라우저 */ } place(); tell(); };
 
 // 작은 벽들. 같은 그림에 그 불빛과 그 기계 빛을 더해 그린다
-function tiles(img) {
+let pic = null;
+function tiles(img, secs = document.querySelectorAll('.place')) {
+  pic = img;
   const t = document.createElement('canvas'); t.width = 96; t.height = 54; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 96, 54); const s = g.getImageData(0, 0, 96, 54).data, lin = Float32Array.from(s, (v) => (v / 255) ** 2.2);
-  for (const sec of document.querySelectorAll('.place')) { const lux = +sec.dataset.lux; for (const a of sec.querySelectorAll('a')) {
+  for (const sec of secs) { const lux = +sec.dataset.lux; for (const a of sec.querySelectorAll('a')) {
     const w = +a.dataset.l / M2, ex = 0.66 / Math.max(lux * 0.79, 0.085 * w), o = g.createImageData(96, 54), tint = [1.03, 0.985, 0.9];
     for (let i = 0; i < s.length; i += 4) { for (let c = 0; c < 3; c++) { const v = (lux * tint[c] + lin[i + c] * w) * 0.79 * ex; o.data[i + c] = 255 * Math.min(1, v * (1 + v / 9) / (1 + v) * 1.28) ** (1 / 2.2); } o.data[i + 3] = 255; }
     a.firstElementChild.getContext('2d').putImageData(o, 0, 0);
@@ -153,5 +164,6 @@ async function open() {
   tiles(img); requestAnimationFrame(draw);
 }
 if ((Date.now() - Date.parse(data.week)) / 86400e3 > STALE_DAYS) $('stale').textContent = NOTICE.stale;
-layout(); place(); tell(); draw(0); await open(); document.documentElement.dataset.done = '1';
+try { const v = parseFloat(localStorage.getItem('wall')); if (v > 0) own = v; } catch { /* 저장을 막은 브라우저 */ }
+layout(); place(); tell(); mine(); draw(0); await open(); document.documentElement.dataset.done = '1';
 new ResizeObserver(() => { layout(); tell(); if (still.matches || !gl) requestAnimationFrame(draw); }).observe(stage);

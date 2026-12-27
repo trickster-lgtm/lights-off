@@ -35,4 +35,7 @@ try {
   }
   await click('#meas .off'); await click('#pick button:nth-child(3)'); assert.match(await text('lx'), /15럭스쯤/); console.log('못 재는 폰: 켜 둔 등을 고르면 됨');
   await click('#cities [data-c="부산"]'); assert.equal(await text('city-t'), '부산'); await c.evaluate(`URL.createObjectURL=(b)=>{b.text().then((t)=>{window.ics=t});return 'blob:x'};HTMLAnchorElement.prototype.click=()=>{}`); await c.evaluate('document.getElementById("cal").onclick()'); await wait(200); assert.match(await c.evaluate('window.ics'), /BEGIN:VEVENT[\s\S]+DTSTART:\d{8}T\d{6}Z[\s\S]+TRIGGER:-PT10M/); console.log('달력 파일: 됨');
+  const has = () => c.evaluate('document.querySelector("#mine h3")?.textContent ?? ""'), other = new URL('pa503/', url).href;
+  await c.goto(other); await until('lx', (t) => /15럭스쯤/.test(t)); assert.match(await has(), /우리 집 벽, 15럭스쯤/); assert.match(await c.evaluate('document.querySelector("#mine b").textContent'), /25대 가운데 25대/);
+  await click('#back'); assert.equal(await has(), ''); await c.goto(other); await until('lx', (t) => /잡은 어림/.test(t)); assert.equal(await has(), ''); console.log('잰 벽 기억하기: 다른 쪽에서도 그 벽, 처음 거실로 누르면 지움');
 } finally { await c.close(); server.close(); server.closeAllConnections(); }
