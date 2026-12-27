@@ -57,13 +57,15 @@ function layout() {
 }
 // 눈이 방 밝기에 맞춰 가듯, 노출이 천천히 따라간다
 const aim = () => { const amb = now.ceil + now.lamp + LUX.rest; return Math.log(0.66 / Math.max(amb * 0.79, 0.085 * now.lumen / M2)); };
+// 화면 밖이면 그리지 않는다. 폰이 덜 뜨거워진다
+const away = (e) => { const r = e.getBoundingClientRect(); return r.bottom < 0 || r.top > innerHeight; };
 let last = 0;
 function draw(ms) {
   const dt = Math.min(0.1, (ms - last) / 1000 || 0), jump = still.matches || !gl; last = ms;
   for (const k of ['ceil', 'lamp']) { const to = own !== null ? (k === 'ceil' ? Math.max(0, own - LUX.rest) : 0) : on[k] ? LUX[k] : 0; now[k] = jump ? to : to + (now[k] - to) * Math.exp(-dt / 0.045); }
   now.lumen = jump ? lumen() : lumen() + (now.lumen - lumen()) * Math.exp(-dt / 0.12);
   now.ex = now.ex === 0 || jump ? aim() : aim() + (now.ex - aim()) * Math.exp(-dt / 0.75);
-  if (gl) {
+  if (gl && !away(stage)) {
     gl.viewport(0, 0, cv.width, cv.height); const f = (n, ...v) => gl[`uniform${v.length}f`](U[n], ...v);
     f('R', cv.width, cv.height); f('M', ...G.M); f('C', G.C); f('D', G.D); f('A', G.A); f('F', G.F); f('ceilL', now.ceil); f('lampL', now.lamp); f('rest', LUX.rest); f('white', now.lumen / M2); f('ex', Math.exp(now.ex)); f('T', jump ? 3 : ms / 1000); f('snow', 1); f('P', ...G.P, G.z);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -82,12 +84,14 @@ function tell() {
   $('which').textContent = on.bright ? '3,000루멘짜리로 바꾼 벽' : data.title; $('ai').hidden = !on.bright; $('from').hidden = on.bright;
   $('lx').textContent = own === null ? `벽을 ${lx(lux)}럭스로 잡은 어림` : `우리 집 벽 ${lx(own)}럭스쯤`;
   $('swap').hidden = !(on.ceil && own === null) || PROJ.lumen >= EXPERT; $('swap').textContent = on.bright ? `${PROJ.lumen.toLocaleString('ko-KR')}루멘으로 되돌린다` : '3,000루멘으로 바꾼다';
-  $('go').textContent = own !== null ? (level(x) < 2 ? '하나 더 끄고 다시 잰다' : '다시 잰다') : on.ceil ? '거실등을 끈다' : on.lamp ? '스탠드도 끈다' : '내 벽에서 잰다';
-  $('cal').hidden = !end; $('back').hidden = own === null && on.ceil; $('back').textContent = own !== null ? '처음 거실로' : '불을 다시 켠다';
+  $('go').textContent = own !== null ? (level(x) < 3 ? '하나 더 끄고 다시 잰다' : '다시 잰다') : on.ceil ? '거실등을 끈다' : on.lamp ? '스탠드도 끈다' : '내 벽에서 잰다';
+  $('cal').hidden = !end; $('back').hidden = own === null && on.ceil; $('back').textContent = own !== null ? '처음 거실로' : '불을 다시 켠다'; $('say').classList.toggle('end', dark); $('more').hidden = !end;
   $('bar').classList.toggle('desk', end && !navigator.maxTouchPoints && innerWidth > 700); // 컴퓨터로는 벽을 못 재니 달력을 앞세운다
   $('lamp').hidden = own !== null; $('lamp').setAttribute('aria-pressed', on.lamp);
 }
-const flip = (f) => { f(); tell(); if (still.matches || !gl) requestAnimationFrame(draw); };
+// 첫 화면과 아래 벽은 같은 거실이라 불도 같이 켜고 끈다
+const step = () => (on.ceil ? 0 : on.lamp ? 1 : 2);
+const flip = (f) => { f(); tell(); if (own === null && wall.step !== step()) hang(step()); if (still.matches || !gl) requestAnimationFrame(draw); };
 // 한 번 잰 벽은 이 기기에만 남긴다. 다시 열거나 다른 프로젝터를 보면 그 벽에서 시작한다
 const keep = (lux) => { try { if (lux === null) localStorage.removeItem('wall'); else localStorage.setItem('wall', lux); } catch { /* 저장을 막은 브라우저 */ } };
 const set = (lux) => { flip(() => { own = lux; on.bright = false; }); keep(lux); hang(0); stage.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); };
@@ -124,7 +128,7 @@ function hang(step) {
   if (!wall.busy) { wall.busy = true; wall.last = 0; requestAnimationFrame(glow); }
 }
 function glow(ms) {
-  const to = steps()[wall.step][1], dt = Math.min(0.05, wall.last ? (ms - wall.last) / 1000 : 0), jump = still.matches || !wall.ex; wall.last = ms;
+  const to = steps()[wall.step][1], dt = Math.min(0.05, wall.last ? (ms - wall.last) / 1000 : 0), jump = still.matches || !wall.ex || away($('places')); wall.last = ms;
   wall.lux = jump ? to : to + (wall.lux - to) * Math.exp(-dt / 0.045); const want = Math.log(0.66 / Math.max(wall.lux * 0.79, 0.085 * mid)); wall.ex = jump ? want : want + (wall.ex - want) * Math.exp(-dt / 0.75);
   const e = Math.exp(wall.ex) * 0.79, blue = Math.max(0, 1 - wall.lux / 8), tint = TINT.map((t, c) => t + (NIGHT[c] - t) * blue), bare = tint.map((t) => Math.round(tone(wall.lux * t * e)));
   $('places').style.setProperty('--wall', `rgb(${bare})`); $('places').classList.toggle('night', bare[1] < 125);
@@ -135,7 +139,7 @@ function glow(ms) {
   }
   if (!jump && (Math.abs(wall.ex - want) > 0.004 || Math.abs(wall.lux - to) > 0.01 * to)) requestAnimationFrame(glow); else wall.busy = false;
 }
-$('all').onclick = () => hang((wall.step + 1) % steps().length);
+$('all').onclick = () => (own !== null ? hang((wall.step + 1) % 2) : flip(() => { if (on.ceil) on.ceil = on.bright = false; else if (on.lamp) on.lamp = false; else on.ceil = on.lamp = true; }));
 function tiles(img) {
   const t = document.createElement('canvas'); t.width = 224; t.height = 126; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 224, 126); film = g.getImageData(0, 0, 224, 126); hang(wall.step);
 }
