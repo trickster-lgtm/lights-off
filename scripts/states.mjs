@@ -1,0 +1,37 @@
+// 그림이 늦을 때, 못 받을 때, 끊겼을 때와 카메라를 못 쓸 때 화면에 무슨 말이 나오는지 크롬으로 본다. CHROME=<크롬 위치> npm run states
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { openChrome } from './chrome.mjs';
+import { NOTICE } from '../lib/notice.mjs';
+import { PHONE, lit, share } from '../lib/light.mjs';
+
+let mode = 'slow';
+const TYPE = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const server = createServer(async (q, a) => {
+  const p = new URL(q.url, 'http://x').pathname, f = p.endsWith('/') ? `${p}index.html` : p;
+  if (f === '/forest.webp') { if (mode === 'slow') await new Promise((r) => setTimeout(r, 4000)); if (mode === 'fail') { a.writeHead(500).end(); return; } }
+  const body = await readFile(`dist${f}`).catch(() => null);
+  if (!body) a.writeHead(404).end(); else a.writeHead(200, { 'content-type': TYPE[path.extname(f)] ?? 'text/plain', 'cache-control': 'no-store' }).end(body);
+}).listen(0, '127.0.0.1');
+await new Promise((r) => server.once('listening', r));
+const url = `http://127.0.0.1:${server.address().port}/`, c = await openChrome(), wait = (t) => new Promise((r) => setTimeout(r, t));
+const text = (id) => c.evaluate(`document.getElementById('${id}').textContent`), click = (s) => c.evaluate(`document.querySelector(${JSON.stringify(s)}).click()`);
+const L = lit(1), glow = Math.PI * PHONE.nits * share(L.phone, L.dy);
+// 폰 화면의 깜박임에 따라 벽이 밝아지는 가짜 카메라. room은 방 밝기(럭스), 0이면 허용을 거절한 것
+const camera = `(()=>{window.room=0;const un=(g)=>{const v=g/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4};Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{if(!window.room)throw new DOMException('no','NotAllowedError');const k=document.createElement('canvas');k.width=640;k.height=480;const g=k.getContext('2d'),past=[],box=document.getElementById('meas');setInterval(()=>{const now=performance.now();past.push([now,box.classList.contains('lit')?un(+(box.style.background.match(/\\d+/)||[0])[0]):0]);while(past.length>2&&past[1][0]<now-120)past.shift();const y=Math.round(255*Math.min(1,(window.room*${1 - share()}+${glow}*past[0][1])/(window.room*3+${glow}*.6))**(1/2.2));g.fillStyle='rgb('+y+','+y+','+y+')';g.fillRect(0,0,640,480)},25);return k.captureStream(30)}}})})()`;
+try {
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
+  await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await c.send('Page.addScriptToEvaluateOnNewDocument', { source: camera });
+  await c.goto('about:blank'); c.goto(url).catch(() => {}); await wait(4200); assert.equal(await text('note'), NOTICE.slow); await click('#go'); assert.equal(await text('head'), '이제 보인다'); await wait(3500); assert.equal(await text('note'), ''); console.log('늦을 때: 알리고, 단추는 눌리고, 오면 지움');
+  mode = 'fail'; await c.goto('about:blank'); await c.goto(url); await wait(1200); assert.ok((await text('note')).startsWith(NOTICE.failed)); await click('#go'); await click('#go'); assert.equal(await text('head'), '극장이 된다'); console.log('못 받을 때: 알리고, 글과 단추는 그대로 됨');
+  mode = 'ok'; await click('#note button'); await wait(1200); assert.equal(await text('note'), ''); console.log('다시 받기: 됨');
+  await click('#go'); assert.ok(await c.evaluate('!document.getElementById("meas").hidden')); await click('#meas .big'); await wait(400); assert.equal(await c.evaluate('document.querySelector(".why").textContent'), NOTICE.denied); console.log('카메라를 거절했을 때: 알리고 다시 잴 수 있음');
+  for (const room of [125, 15, 1]) {
+    await c.evaluate(`window.room=${room}`); await click('#meas .big'); for (let i = 0; i < 45 && !(await c.evaluate('document.getElementById("meas").hidden')); i++) await wait(1000);
+    const s = await text('sub'), got = Number(s.match(/([\d.]+)럭스/)?.[1]); console.log(`가짜 카메라 ${room}럭스: ${await text('head')}, ${s}`); assert.ok(got > room / 2 && got < room * 2); await click('#go');
+  }
+  await click('#meas .off'); await click('#pick button:nth-child(3)'); assert.match(await text('sub'), /15럭스쯤/); console.log('못 재는 폰: 켜 둔 등을 고르면 됨');
+  await click('#cities [data-c="부산"]'); assert.equal(await text('city-t'), '부산'); await c.evaluate(`URL.createObjectURL=(b)=>{b.text().then((t)=>{window.ics=t});return 'blob:x'};HTMLAnchorElement.prototype.click=()=>{}`); await c.evaluate('document.getElementById("cal").onclick()'); await wait(200); assert.match(await c.evaluate('window.ics'), /BEGIN:VEVENT[\s\S]+DTSTART:\d{8}T\d{6}Z[\s\S]+TRIGGER:-PT10M/); console.log('달력 파일: 됨');
+} finally { await c.close(); server.close(); server.closeAllConnections(); }

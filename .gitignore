@@ -1,0 +1,6 @@
+dist
+out
+dev
+node_modules
+.env
+.private

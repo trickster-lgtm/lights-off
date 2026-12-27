@@ -1,0 +1,16 @@
+{
+  "name": "lights-off",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "update": "node scripts/update.mjs",
+    "build": "node scripts/build.mjs",
+    "og": "node scripts/og.mjs",
+    "states": "node scripts/states.mjs",
+    "start": "node scripts/serve.mjs dist 4173"
+  }
+}

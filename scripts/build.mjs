@@ -1,0 +1,22 @@
+// data로 정적 페이지를 만든다. node scripts/build.mjs --out=dist --site=https://주소
+import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { total } from '../lib/count.mjs';
+import { page, NAME } from '../lib/page.mjs';
+
+const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
+const out = arg('out', 'dist'), site = arg('site', 'http://127.0.0.1:4173').replace(/\/$/, ''), FIRST = 'cube26';
+const projectors = JSON.parse(await readFile('data/projectors.json', 'utf8'));
+const weeks = await Promise.all((await readdir('data/weeks')).sort().map(async (f) => JSON.parse(await readFile(`data/weeks/${f}`, 'utf8'))));
+const D = { projectors, sum: total(weeks) }, LIB = ['light.mjs', 'dusk.mjs', 'room.mjs', 'notice.mjs'], WEB = ['app.js', 'wall.js', 'style.css', 'icon.svg', 'forest.webp'];
+const hash = createHash('sha256').update(JSON.stringify(D)); for (const f of [...LIB.map((l) => `lib/${l}`), ...WEB.map((w) => `web/${w}`)]) hash.update(await readFile(f));
+const version = hash.digest('hex').slice(0, 8), opt = { site, version, now: Date.now() }, urls = [''];
+await mkdir(`${out}/lib`, { recursive: true });
+for (const f of LIB) await cp(`lib/${f}`, `${out}/lib/${f}`);
+for (const f of WEB) await cp(`web/${f}`, `${out}/${f}`);
+await writeFile(`${out}/index.html`, page(D, FIRST, { ...opt, up: './', home: true }));
+for (const id of Object.keys(projectors)) { await mkdir(`${out}/${id}`, { recursive: true }); await writeFile(`${out}/${id}/index.html`, page(D, id, opt)); urls.push(`${id}/`); }
+await writeFile(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${site}/${u}</loc></url>`).join('')}</urlset>\n`);
+await writeFile(`${out}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);
+await writeFile(`${out}/404.html`, `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>없는 주소 | ${NAME}</title><link rel="stylesheet" href="${site}/style.css"></head><body><main><section><h2>없는 주소다</h2><p>주소가 잘렸거나 목록에 없는 프로젝터다.</p><p><a href="${site}/">처음 화면에서 고르기</a></p></section></main></body></html>`);
+console.log(NAME, urls.length, '쪽', D.sum.from, D.sum.to, version);
