@@ -11,12 +11,13 @@ let mode = 'slow';
 const TYPE = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const server = createServer(async (q, a) => {
   const p = new URL(q.url, 'http://x').pathname, f = p.endsWith('/') ? `${p}index.html` : p;
-  if (f === '/forest.webp') { if (mode === 'slow') await new Promise((r) => setTimeout(r, 4000)); if (mode === 'fail') { a.writeHead(500).end(); return; } }
+  if (f === '/forest.webp') { if (mode === 'slow') await new Promise((r) => setTimeout(r, 7000)); if (mode === 'fail') { a.writeHead(500).end(); return; } }
   const body = await readFile(`dist${f}`).catch(() => null);
   if (!body) a.writeHead(404).end(); else a.writeHead(200, { 'content-type': TYPE[path.extname(f)] ?? 'text/plain', 'cache-control': 'no-store' }).end(body);
 }).listen(0, '127.0.0.1');
 await new Promise((r) => server.once('listening', r));
 const url = `http://127.0.0.1:${server.address().port}/`, c = await openChrome(), wait = (t) => new Promise((r) => setTimeout(r, t));
+const until = async (id, want) => { for (let i = 0; i < 150; i++) { if (want(await c.evaluate(`document.getElementById('${id}')?.textContent ?? ''`))) return; await wait(100); } throw new Error(`${id}가 15초 안에 안 바뀜`); };
 const text = (id) => c.evaluate(`document.getElementById('${id}').textContent`), click = (s) => c.evaluate(`document.querySelector(${JSON.stringify(s)}).click()`);
 const L = lit(1), glow = Math.PI * PHONE.nits * share(L.phone, L.dy);
 // 폰 화면의 깜박임에 따라 벽이 밝아지는 가짜 카메라. room은 방 밝기(럭스), 0이면 허용을 거절한 것
@@ -24,9 +25,9 @@ const camera = `(()=>{window.room=0;const un=(g)=>{const v=g/255;return v<=.0404
 try {
   await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
   await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await c.send('Page.addScriptToEvaluateOnNewDocument', { source: camera });
-  await c.goto('about:blank'); c.goto(url).catch(() => {}); await wait(4200); assert.equal(await text('note'), NOTICE.slow); await click('#go'); assert.equal(await text('head'), '이제 보인다'); await wait(3500); assert.equal(await text('note'), ''); console.log('늦을 때: 알리고, 단추는 눌리고, 오면 지움');
-  mode = 'fail'; await c.goto('about:blank'); await c.goto(url); await wait(1200); assert.ok((await text('note')).startsWith(NOTICE.failed)); await click('#go'); await click('#go'); assert.equal(await text('head'), '극장이 된다'); console.log('못 받을 때: 알리고, 글과 단추는 그대로 됨');
-  mode = 'ok'; await click('#note button'); await wait(1200); assert.equal(await text('note'), ''); console.log('다시 받기: 됨');
+  await c.goto('about:blank'); c.goto(url).catch(() => {}); await until('note', (t) => t === NOTICE.slow); await click('#go'); assert.equal(await text('head'), '이제 보인다'); await until('note', (t) => t === ''); console.log('늦을 때: 알리고, 단추는 눌리고, 오면 지움');
+  mode = 'fail'; await c.goto('about:blank'); await c.goto(url); await until('note', (t) => t.startsWith(NOTICE.failed)); await click('#go'); await click('#go'); assert.equal(await text('head'), '극장이 된다'); console.log('못 받을 때: 알리고, 글과 단추는 그대로 됨');
+  mode = 'ok'; await click('#note button'); await until('note', (t) => t === ''); console.log('다시 받기: 됨');
   await click('#go'); assert.ok(await c.evaluate('!document.getElementById("meas").hidden')); await click('#meas .big'); await wait(400); assert.equal(await c.evaluate('document.querySelector(".why").textContent'), NOTICE.denied); console.log('카메라를 거절했을 때: 알리고 다시 잴 수 있음');
   for (const room of [125, 15, 1]) {
     await c.evaluate(`window.room=${room}`); await click('#meas .big'); for (let i = 0; i < 45 && !(await c.evaluate('document.getElementById("meas").hidden')); i++) await wait(1000);
