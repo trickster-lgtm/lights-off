@@ -1,13 +1,14 @@
-import { READ, CINEMA, EXPERT, LUX, M2, PLACES, HEAD, BETTER, times, num, level, when, hm } from './lib/room.mjs';
-import { NOTICE, STALE_DAYS, picture } from './lib/notice.mjs';
+import { READ, CINEMA, CITIES, EXPERT, LUX, M2, PLACES, HEAD, BETTER, times, num, level, when, darkNow, hm } from './lib/room.mjs';
+import { address, cloudAt, read, sky, word, KEEP_MS } from './lib/sky.mjs';
+import { NOTICE, SLOW_MS, STALE_DAYS, picture } from './lib/notice.mjs';
 import { ask } from './wall.js';
 const $ = (i) => document.getElementById(i), stage = $('stage'), cv = $('c'), still = matchMedia('(prefers-reduced-motion: reduce)'), data = document.body.dataset;
 const PROJ = { name: data.name, lumen: +data.lumen };
 // bright: 'AI 말대로 3,000루멘으로 바꾼다'를 누른 상태. 불은 켜 둔 채다
 const ALL = LUX.ceil + LUX.lamp + LUX.rest, on = { ceil: true, lamp: true, bright: false }, now = { ceil: LUX.ceil, lamp: LUX.lamp, lumen: PROJ.lumen, ex: 0 };
 const lumen = () => (on.bright ? EXPERT : PROJ.lumen);
-let own = null, city = '서울'; // own: 우리 집에서 재거나 고른 벽 밝기(럭스)
-try { city = localStorage.getItem('city') || city; } catch { /* 저장을 막은 브라우저 */ }
+let own = null, clouds = null, city = '서울'; // own: 우리 집에서 재거나 고른 벽 밝기(럭스)
+try { const c = localStorage.getItem('city'); if (c in CITIES) city = c; } catch { /* 저장을 막은 브라우저 */ }
 
 const FS = `precision highp float;
 uniform vec2 R;uniform vec4 M;uniform float C,D,A,F,ceilL,lampL,rest,white,ex,T,snow;uniform vec3 P;uniform sampler2D tex;
@@ -45,10 +46,12 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);
 
 let gl, U = {}, G = {};
 const lampAt = (x, y) => { const dx = (x - G.P[0]) / G.A, dy = (y - G.P[1]) / G.A, r = dx * dx + dy * dy, S = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }; return (S(1.25, 0.15, Math.max(0, Math.abs(dx) - 20) / (Math.max(0, Math.abs(dy) - 26) + 10)) * S(20, 44, Math.abs(dy)) * 0.7 + 0.85) / (r / ((G.M[2] / G.A) ** 2 * 1.3) + 1); };
+// 오늘 시각과 큰 글씨가 겹치지 않게, 글씨 두 줄이 들어갈 만큼 벽 그림을 내린다
+const above = () => { const t = $('tonight'), n = parseFloat(getComputedStyle($('sub')).fontSize); return t ? t.offsetTop + t.offsetHeight + 14 + $('head').offsetHeight + 6 + n * 2.9 + 16 : 0; };
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight, k = Math.min(devicePixelRatio || 1, 2), bar = $('bar').offsetHeight, room = h - bar;
-  const wide = w > h, mw = Math.min(wide ? w * 0.60 : w - 32, (room * (h < 520 ? 0.44 : wide ? 0.47 : 0.42)) * 16 / 9), mh = mw * 9 / 16, low = h < 520;
-  const mx = wide ? Math.max(32, (w - mw) * 0.34) : (w - mw) / 2, my = low ? 122 : Math.max(room * 0.27, wide ? Math.min(262, room * 0.32) : 168), unit = Math.max(0.62, Math.min(1.7, (room - my - mh) / (wide ? 210 : 330)));
+  const wide = w > h, mw = Math.min(wide ? w * 0.60 : w - 32, (room * (h < 520 ? 0.44 : wide ? 0.43 : 0.42)) * 16 / 9), mh = mw * 9 / 16, low = h < 520;
+  const mx = wide ? Math.max(32, (w - mw) * 0.34) : (w - mw) / 2, my = low ? 122 : Math.max(room * 0.27, wide ? Math.min(262, room * 0.32) : 168, above()), unit = Math.max(0.62, Math.min(1.7, (room - my - mh) / (wide ? 210 : 330)));
   const floor = room - (low ? 30 : 62 * unit), tall = Math.min(74, (floor - my - mh - 110) / unit), lu = wide ? Math.min(2.3, h / 390) : unit, px = wide ? Math.min(w - 48 * lu, mx + mw + 92 * lu) : w - 44 * unit, py = floor - lu * (wide ? 150 : 156);
   cv.width = w * k; cv.height = h * k; G = { k, D: unit * k, A: lu * k, C: tall < 26 ? 0 : tall, F: floor * k, M: [mx * k, my * k, mw * k, mh * k], P: [px * k, py * k] };
   let s = 0; for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) s += lampAt((mx + mw * (i + 0.5) / 8) * k, (my + mh * (j + 0.5) / 5) * k); G.z = s / 40;
@@ -77,15 +80,46 @@ function draw(ms) {
   if (!jump && gl) requestAnimationFrame(draw);
 }
 const LATE = when(PROJ.lumen, Date.now()) !== null; // 다 꺼도 영화 기준에 모자란 기계는 시각이 없다
-const next = () => { const t = when(PROJ.lumen, Date.now(), city); return t > Date.now() ? { t, day: '오늘' } : { t: when(PROJ.lumen, Date.now() + 86400e3, city), day: '내일' }; };
-const today = () => hm(when(PROJ.lumen, Date.now(), city));
+const DAY = 86400e3, evening = (d = 0) => when(PROJ.lumen, Date.now() + d * DAY, city, sky(clouds));
+const next = () => { const t = evening(); return t > Date.now() ? { t, day: '오늘' } : { t: evening(1), day: '내일' }; };
+// 구름 때문에 맑은 날보다 몇 분 이른가
+const early = (d) => Math.round((when(PROJ.lumen, Date.now() + d * DAY, city) - evening(d)) / 60e3);
+// 첫 화면의 오늘 시각과 아래 이레치. 도시나 날씨가 바뀔 때, 그리고 1분마다 다시 쓴다
+let state = null, asked = 0, from = '', lines = 0;
+function tonight() {
+  if (!LATE) return; const now = Date.now(), dark = darkNow(PROJ.lumen, now, city, sky(clouds)), n = next(), d = n.day === '오늘' ? 0 : 1, m = early(d), c = cloudAt(clouds, n.t);
+  const cloud = c === null ? '' : m > 0 ? ` 구름이 있어 맑은 날보다 ${m}분 이르다.` : c < 30 ? ' 맑은 저녁이다.' : ' 옅은 구름이라 맑은 날과 같다.';
+  $('at').textContent = dark ? '지금 바로' : `${n.day} ${hm(n.t)}부터`; $('city').value = city;
+  $('why-at').textContent = state === 'skyfail' ? NOTICE.skyfail : `등을 다 끄면 극장이 된다.${dark ? ` ${d ? '내일은' : '오늘 저녁은'} ${hm(n.t)}부터.` : cloud || (state ? '' : ' 맑은 날로 셈했다.')}${state ? ` ${NOTICE[state]}` : ''}`;
+  if (state === 'skyfail') { const b = document.createElement('button'); b.type = 'button'; b.textContent = '다시 받기'; b.onclick = weather; $('why-at').append(' ', b); }
+  document.querySelectorAll('#week li').forEach((li, i) => {
+    const t = evening(i), k = new Date(t + 9 * 3600e3), q = cloudAt(clouds, t), e = early(i), [a, b, s] = li.children;
+    a.textContent = `${i ? `${k.getUTCDate()}일 ${'일월화수목금토'[k.getUTCDay()]}` : '오늘'}`; b.textContent = hm(t); s.textContent = q === null ? '맑은 날이면' : `${word(q)}${e > 0 ? `, ${e}분 빠름` : ''}`;
+  });
+  $('sky-t').textContent = state ? NOTICE[state] : '그 도시의 구름 예보로 셈했다. 구름이 짙을수록 이르다. 날마다 달라진다.';
+  const h = $('tonight').offsetHeight; if (h !== lines) { lines = h; layout(); if (still.matches || !gl) requestAnimationFrame(draw); } // 글이 두 줄이 되면 벽 그림을 내린다
+}
+// 구름 예보. 세 시간 안에 받은 것이 있으면 그것을 쓴다. 늦거나 못 받으면 맑은 날로 셈하고 그렇다고 적는다
+
+async function weather() {
+  if (!LATE) return; const mine = ++asked, key = `sky-${city}`; if (from !== key) clouds = null; from = key; state = null; let fresh = false;
+  try { const s = JSON.parse(localStorage.getItem(key)); if (Date.now() - s.at < KEEP_MS) { clouds = s.rows; fresh = true; } } catch { /* 받아 둔 것이 없음 */ }
+  if (!fresh) {
+    const late = setTimeout(() => { if (mine === asked) { state = 'skyslow'; tonight(); } }, SLOW_MS); tonight();
+    try {
+      const r = await fetch(address(CITIES[city]), { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error(r.status); const rows = read(await r.json()); if (mine !== asked) return; clouds = rows; state = null;
+      try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), rows })); } catch { /* 저장을 막은 브라우저 */ }
+    } catch { if (mine !== asked) return; clouds = null; state = 'skyfail'; } finally { clearTimeout(late); }
+  }
+  tonight(); tell();
+}
 const lx = (v) => (v < 10 ? v.toFixed(1).replace('.0', '') : Math.round(v));
 function tell() {
   const lux = own ?? (on.ceil ? LUX.ceil : 0) + (on.lamp ? LUX.lamp : 0) + LUX.rest, x = times(lumen(), lux), dark = own === null && !on.ceil && !on.lamp, end = own !== null || dark;
   // 거실등을 끄면, 불을 켠 채 3,000루멘으로 바꾼 벽과 견준다
   const lamp = own === null && !on.ceil && on.lamp, rival = PROJ.lumen < EXPERT ? '3,000루멘에 거실등이면' : '거실등까지 켜면', film80 = `영화 기준은 ${CINEMA}배`;
   $('head').textContent = lamp && level(x) === 1 && x > times(EXPERT, ALL) ? BETTER : HEAD[level(x)];
-  $('sub').textContent = dark ? `방 빛만 셈하면 어림 ${num(x)}배, ${film80}\n${LATE ? `${city}에서는 오늘 ${today()}쯤부터 이렇다` : '이 밝기로는 다 꺼도 모자란다'}`
+  $('sub').textContent = dark ? `방 빛만 셈하면 어림 ${num(x)}배, ${film80}${LATE ? '' : '\n이 밝기로는 다 꺼도 모자란다'}`
     : lamp ? `어림 ${num(x)}배. ${rival} ${num(times(Math.max(EXPERT, PROJ.lumen), ALL))}배\n${film80}` : `흰 곳이 검은 곳의 어림 ${num(x)}배${on.bright || own !== null ? `\n${film80}` : ''}`;
   $('which').textContent = on.bright ? '3,000루멘짜리로 바꾼 벽' : data.title; $('ai').hidden = !on.bright; $('from').hidden = on.bright;
   $('lx').textContent = own === null ? `벽을 ${lx(lux)}럭스로 잡은 어림` : `우리 집 벽 ${lx(own)}럭스쯤`;
@@ -119,7 +153,12 @@ function place() {
   for (const b of document.querySelectorAll('#cities button')) b.setAttribute('aria-pressed', b.dataset.c === city);
   if (!LATE) return; $('city-t').textContent = city; const y = new Date(Date.now() + 9 * 3600e3).getUTCFullYear(); document.querySelectorAll('#months b').forEach((b, m) => { b.textContent = hm(when(PROJ.lumen, Date.UTC(y, m, 15, 3), city)); });
 }
-if (LATE) $('cities').onclick = (e) => { const c = e.target.dataset?.c; if (!c) return; city = c; try { localStorage.setItem('city', c); } catch { /* 저장을 막은 브라우저 */ } place(); tell(); };
+const move = (c) => { city = c; try { localStorage.setItem('city', c); } catch { /* 저장을 막은 브라우저 */ } place(); weather(); tell(); };
+if (LATE) { $('cities').onclick = (e) => { const c = e.target.dataset?.c; if (c) move(c); }; $('city').onchange = () => move($('city').value); }
+// 우리 집 프로젝터. 이 기기에만 남기고, 다음에 첫 주소를 열면 이 기계의 오늘 시각부터 보인다
+const saved = () => { try { return localStorage.getItem('mine') === data.id; } catch { return false; } };
+const mine = () => { $('mine').hidden = false; $('mine').textContent = saved() ? '우리 집 프로젝터다. 다음에도 여기서 시작한다' : '우리 집 프로젝터로 둔다'; $('mine').setAttribute('aria-pressed', saved()); };
+$('mine').onclick = () => { try { if (saved()) localStorage.removeItem('mine'); else localStorage.setItem('mine', data.id); } catch { $('note').textContent = '이 브라우저는 저장을 막아 두었다.'; } mine(); };
 
 // 한 벽에 다 걸기. 벽도 그림도 눈 밝기 하나로 그려서, 불을 끄면 한꺼번에 살아난다
 const wall = { step: 0, lux: LUX.ceil + LUX.lamp + LUX.rest, ex: 0, busy: false, last: 0 }, hung = [...document.querySelectorAll('#hang a')].map((a) => ({ w: +a.dataset.l / M2, l: +a.dataset.l, g: a.firstElementChild.getContext('2d') })), TINT = [1.03, 0.985, 0.9], NIGHT = [0.8, 0.92, 1.2], POW = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
@@ -170,5 +209,5 @@ async function open() {
 }
 if ((Date.now() - Date.parse(data.week)) / 86400e3 > STALE_DAYS) $('stale').textContent = NOTICE.stale;
 try { const v = parseFloat(localStorage.getItem('wall')); if (v > 0) own = v; } catch { /* 저장을 막은 브라우저 */ }
-layout(); place(); tell(); hang(0); draw(0); await open(); document.documentElement.dataset.done = '1';
+layout(); place(); tell(); hang(0); draw(0); mine(); weather(); setInterval(tonight, 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) weather(); }); await open(); document.documentElement.dataset.done = '1';
 new ResizeObserver(() => { layout(); tell(); if (still.matches || !gl) requestAnimationFrame(draw); }).observe(stage);

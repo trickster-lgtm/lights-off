@@ -7,10 +7,14 @@ import { openChrome } from './chrome.mjs';
 import { NOTICE } from '../lib/notice.mjs';
 import { PHONE, lit, share } from '../lib/light.mjs';
 
-let mode = 'slow';
+let mode = 'slow', wx = 'ok';
+const seoul = (d, h) => new Date(Date.now() + 9 * 3600e3 + d * 86400e3).toISOString().slice(0, 10) + `T${String(h).padStart(2, '0')}:00`;
+// 가짜 구름 예보. 오늘은 맑고 내일부터 하늘이 다 덮인다
+const rows = () => ({ hourly: { time: Array.from({ length: 192 }, (_, i) => seoul(Math.floor(i / 24), i % 24)), cloud_cover: Array.from({ length: 192 }, (_, i) => (i < 24 ? 0 : 100)) } });
 const TYPE = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const server = createServer(async (q, a) => {
   const p = new URL(q.url, 'http://x').pathname, f = p.endsWith('/') ? `${p}index.html` : p;
+  if (f === '/wx') { if (wx === 'slow') await new Promise((r) => setTimeout(r, 5000)); if (wx === 'fail') a.writeHead(500).end(); else a.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(rows())); return; }
   if (f === '/forest.webp') { if (mode === 'slow') await new Promise((r) => setTimeout(r, 7000)); if (mode === 'fail') { a.writeHead(500).end(); return; } }
   const body = await readFile(`dist${f}`).catch(() => null);
   if (!body) a.writeHead(404).end(); else a.writeHead(200, { 'content-type': TYPE[path.extname(f)] ?? 'text/plain', 'cache-control': 'no-store' }).end(body);
@@ -25,6 +29,7 @@ const camera = `(()=>{window.room=0;const un=(g)=>{const v=g/255;return v<=.0404
 try {
   await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
   await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await c.send('Page.addScriptToEvaluateOnNewDocument', { source: camera });
+  await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `{const f=window.fetch;window.asked=[];window.fetch=(u,o)=>{if(!String(u).includes('open-meteo'))return f(u,o);window.asked.push(String(u));return f(location.origin+'/wx',o)}}` });
   await c.goto('about:blank'); c.goto(url).catch(() => {}); await until('note', (t) => t === NOTICE.slow); assert.equal(await text('head'), '안 보인다'); await click('#swap'); assert.match(await text('sub'), /10배/); assert.equal(await text('head'), '보이지만 흐리다'); assert.match(await text('which'), /3,000루멘짜리/); await click('#swap'); assert.match(await text('sub'), /2\.9배/); await click('#swap'); await click('#go'); assert.match(await text('which'), /600루멘/); assert.match(await text('sub'), /15배/); assert.equal(await text('head'), '더 또렷하다'); assert.equal(await text('hang-n'), '25대 모두'); await until('note', (t) => t === ''); console.log('늦을 때: 알리고, 단추는 눌리고, 오면 지움');
   mode = 'fail'; await c.goto('about:blank'); await c.goto(url); await until('note', (t) => t.startsWith(NOTICE.failed)); await click('#go'); await click('#go'); assert.equal(await text('head'), '극장이 된다'); assert.match(await text('hang-t'), /다 끈 채/); await click('#all'); assert.equal(await text('head'), '안 보인다'); await click('#all'); await click('#all'); assert.equal(await text('head'), '극장이 된다'); console.log('못 받을 때: 알리고, 글과 단추는 그대로 됨');
   mode = 'ok'; await click('#note button'); await until('note', (t) => t === ''); console.log('다시 받기: 됨');
@@ -37,6 +42,11 @@ try {
   }
   await click('#meas .off'); await click('#pick button:nth-child(3)'); assert.match(await text('lx'), /15럭스쯤/); console.log('못 재는 폰: 켜 둔 등을 고르면 됨');
   await click('#cities [data-c="부산"]'); assert.equal(await text('city-t'), '부산'); await c.evaluate(`URL.createObjectURL=(b)=>{b.text().then((t)=>{window.ics=t});return 'blob:x'};HTMLAnchorElement.prototype.click=()=>{}`); await c.evaluate('document.getElementById("cal").onclick()'); await wait(200); assert.match(await c.evaluate('window.ics'), /BEGIN:VEVENT[\s\S]+DTSTART:\d{8}T\d{6}Z[\s\S]+TRIGGER:-PT10M/); console.log('달력 파일: 됨');
+  const week = () => c.evaluate(`[...document.querySelectorAll('#week li')].map((l)=>l.innerText.replace(/\\n/g,' '))`), clear = () => c.evaluate('for(const k of Object.keys(localStorage))if(k.startsWith("sky-"))localStorage.removeItem(k)');
+  await until('sky-t', (t) => /구름 예보로 셈했다/.test(t)); const w = await week(); assert.equal(w.length, 7); assert.match(w[0], /^오늘 1\d시.+맑음/); for (const x of w.slice(1)) assert.match(x, /흐림, \d+분 빠름$/); assert.match((await c.evaluate('window.asked.at(-1)')), /latitude=35\.1796/); console.log('구름 예보: 도시를 바꾸면 그 도시로 다시 받고, 흐린 날은 이르다');
+  wx = 'fail'; await clear(); await c.goto(url); await until('sky-t', (t) => t === NOTICE.skyfail); assert.match(await text('why-at'), /날씨를 못 받아 맑은 날로 셈했다/); assert.match((await week())[3], /맑은 날이면/); wx = 'ok'; await click('#why-at button'); await until('sky-t', (t) => /구름 예보로 셈했다/.test(t)); console.log('날씨를 못 받을 때: 알리고, 맑은 날로 셈하고, 다시 받을 수 있음');
+  wx = 'slow'; await clear(); await c.goto(url); await until('sky-t', (t) => t === NOTICE.skyslow); await until('sky-t', (t) => /구름 예보로 셈했다/.test(t)); wx = 'ok'; console.log('날씨가 늦을 때: 알리고, 오면 다시 셈함');
+  await c.goto(new URL('pa503/', url).href); await click('#mine'); assert.match(await text('mine'), /우리 집 프로젝터다/); await c.goto(url); await wait(600); assert.match(await c.evaluate('location.pathname'), /\/pa503\/$/); await click('#mine'); await c.goto(url); await wait(400); assert.equal(await c.evaluate('location.pathname'), '/'); console.log('우리 집 프로젝터: 첫 주소를 열면 그 기계에서 시작하고, 다시 누르면 풀림');
   const has = () => text('hang-t'), other = new URL('pa503/', url).href;
   await c.goto(other); await until('lx', (t) => /15럭스쯤/.test(t)); assert.match(await has(), /우리 집 벽, 15럭스쯤/); assert.equal(await text('hang-n'), '25대 모두');
   await click('#back'); assert.match(await has(), /^밤, 거실등/); await c.goto(other); await until('lx', (t) => /잡은 어림/.test(t)); assert.match(await has(), /^밤, 거실등/); console.log('잰 벽 기억하기: 다른 쪽에서도 그 벽, 처음 거실로 누르면 지움');

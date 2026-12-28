@@ -34,6 +34,7 @@ jobs:
           export CHROME=$(which google-chrome)
           npm run og
           SKIP_CAMERA=1 npm run states
+          npm run phone
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

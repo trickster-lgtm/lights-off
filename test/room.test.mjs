@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { PLACES, READ, CINEMA, HEAD, level, times, worth, when, hm, CITIES } from '../lib/room.mjs';
+import { PLACES, READ, CINEMA, HEAD, level, times, worth, when, darkNow, hm, CITIES } from '../lib/room.mjs';
 import { QUESTIONS, countWeek, only, total } from '../lib/count.mjs';
 import { outdoorLux } from '../lib/dusk.mjs';
+import { cloudAt, read, sky, through } from '../lib/sky.mjs';
 import { edgeRatio, lit, roomLux } from '../lib/light.mjs';
 import { page, passing, columns } from '../lib/page.mjs';
 
@@ -34,3 +35,10 @@ test('답에서 이름, 어두운 방, 럭스를 센다', () => {
 test('첫 HTML에 출처, 측정 주, 질문 링크, 결과가 들어 있다', () => { for (const s of ['출처: GenRank.com', '11월 1일 주', 'https://www.genrank.com/ko-kr/q/', '안 보인다', '2.9배']) assert.ok(html.includes(s), s); assert.ok(!/grk_|undefined|NaN/.test(html)); });
 test('폰 격자는 마지막 줄에 하나만 남기지 않는다', () => { for (let n = 6; n < 34; n++) assert.notEqual(n % columns(n), 1, `${n}대`); });
 test('질문 쪽에는 그 질문의 답에 나온 기계만 걸린다', () => { let n = 0; for (const q of Object.keys(QUESTIONS)) { const E = only(D, weeks, q); n += E.sum.answers; assert.ok(E.sum.answers > 0 && E.sum.dark <= E.sum.answers); for (const id of Object.keys(D.projectors)) assert.equal(id in E.projectors, !!D.sum.asked[id]?.[q]); } assert.equal(n, D.sum.answers); });
+test('구름이 짙을수록 이르고, 구름이 없으면 맑은 날과 같다', () => {
+  const day = Date.parse('2026-12-29T12:00:00+09:00'), rows = (pct) => read({ hourly: { time: Array.from({ length: 24 }, (_, i) => `2026-12-29T${String(i).padStart(2, '0')}:00`), cloud_cover: Array(24).fill(pct) } }), at = (pct) => when(600, day, '서울', sky(rows(pct)));
+  assert.equal(at(0), when(600, day)); assert.ok(at(100) < at(70) && at(70) <= at(0)); assert.ok((at(0) - at(100)) / 60e3 < 30); assert.equal(through(0), 1); assert.equal(through(100), 0.25);
+  assert.equal(cloudAt(rows(40), Date.parse('2027-01-05T12:00:00+09:00')), null); assert.throws(() => read({ hourly: {} })); assert.throws(() => read(null));
+});
+test('저녁부터 새벽까지는 지금 바로, 낮에는 아니다', () => { for (const [t, want] of [['14:00', false], ['19:00', true], ['23:59', true], ['04:00', true], ['09:00', false]]) assert.equal(darkNow(600, Date.parse(`2026-12-29T${t}:00+09:00`)), want, t); assert.equal(darkNow(120, Date.parse('2026-12-29T23:00:00+09:00')), false); });
+test('첫 HTML 맨 위에 그날의 시각과 도시, 이레치가 들어 있다', () => { const top = html.slice(0, html.indexOf('id="say"')); assert.match(top, /id="city"[\s\S]+12월 28일 1\d시( \d+분)?부터/); assert.equal(html.match(/<small>맑은 날<\/small>/g).length, 7); assert.ok(html.includes('https://open-meteo.com/')); });

@@ -1,5 +1,7 @@
+@font-face{font-family:Title;src:url(title.woff2) format('woff2');font-weight:900;font-display:swap}
 *{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%}
 body{background:#17191d;color:#f1eee6;font:17px/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,#head,#at,#months b,#week b,.vs b,#hang-n{font-family:Title,"Noto Serif KR","Noto Sans KR",sans-serif;font-weight:900!important}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}button{font:inherit;color:inherit;cursor:pointer}[hidden]{display:none!important}
 #stage{position:relative;height:100svh;min-height:560px;overflow:hidden;color:#060606;transition:color .3s}#stage.night{color:#f2efe7}
 #c{position:absolute;inset:0;width:100%;height:100%}#flat{position:absolute;left:var(--x);top:var(--y);height:calc(var(--y2) - var(--y))}
@@ -30,3 +32,15 @@ table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.4}th,td{t
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #ways{display:flex;flex-wrap:wrap;gap:4px 22px}#ways a{padding:9px 0;min-height:44px}#ways a[aria-current]{text-decoration:none;font-weight:700}
 @media(min-width:760px) and (min-height:700px){#hang{max-width:calc((100svh - 390px)*1.778 + 64px)}}
+
+#tonight{position:absolute;left:var(--x);right:16px;top:calc(22px + 1.35*clamp(17px,1.6vmin + 10px,26px));font-size:clamp(20px,2.4vmin + 14.6px,34px);line-height:44px;margin:0}#tonight>a{position:absolute;right:0;top:0;font-size:15px}#tonight small{display:block;font-size:clamp(15px,1vmin + 11px,18px);line-height:1.45}#tonight small button{display:inline-block;padding:4px 0;margin:-4px 0}#tonight button{border:0;background:none;text-decoration:underline;text-underline-offset:3px}
+#city{font:900 1em Title,"Noto Serif KR",sans-serif;color:inherit;background:none;border:0;padding:0;margin-left:-4px;height:44px;cursor:pointer;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}#city option{color:#17191d;background:#fff}#city:focus-visible{outline:3px solid currentColor;outline-offset:0}
+#mine{margin-right:22px;border:0;background:none;padding:8px 0;min-height:44px;font-size:15px;text-decoration:underline;text-underline-offset:3px;text-align:left}#mine[aria-pressed=true]{font-weight:700;text-decoration:none}
+#week{list-style:none;padding:0;margin-top:20px;border-top:2px solid #f1eee6}#week li{display:grid;grid-template-columns:4.6em 1fr auto;align-items:baseline;gap:0 12px;padding:9px 0;border-bottom:1px solid #3a3c40}#week b{font-size:24px;line-height:1.25}#week small{font-size:15px;color:#b9b5aa}#week li:first-child{color:#ffce3e}#week li:first-child b{font-size:34px}#week li:first-child small{color:inherit}#time h3{margin-top:34px}
+@media(min-width:760px){#week{display:grid;grid-template-columns:repeat(7,1fr);gap:0 18px}#week li{display:block;border:0;padding:14px 0}#week li>*{display:block}#week li b,#week li:first-child b{font-size:clamp(20px,2vw,26px);margin:2px 0}}
+@media(orientation:landscape) and (max-height:520px){#tonight{left:auto;top:-4px;font-size:18px;text-align:right}#tonight small,#tonight>a{display:none}#mine{display:none}}
+@media(min-width:760px){#tonight>a{position:static;margin-left:14px}}
+@media(max-width:350px){#tonight>a{display:none}#tonight small{font-size:14px}#head{font-size:37px}#sub{white-space:pre-line;width:var(--w);font-size:15px}}
+@media(orientation:portrait) and (max-height:660px){#name #lx{display:none}}
+@media(max-width:350px) and (max-height:600px){#name #mine,#name #more{display:none}#name small{font-size:13px}}
+@media(min-width:760px) and (min-height:521px){#name{display:flex;align-items:flex-start;gap:0 26px}#mine{margin:-10px 0 0}#name #more{margin-top:-10px}}

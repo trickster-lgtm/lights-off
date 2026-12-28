@@ -11,6 +11,7 @@
     "build": "node scripts/build.mjs",
     "og": "node scripts/og.mjs",
     "states": "node scripts/states.mjs",
+    "phone": "node scripts/phone.mjs",
     "start": "node scripts/serve.mjs dist 4173"
   }
 }
