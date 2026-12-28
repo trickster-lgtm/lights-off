@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { openChrome } from './chrome.mjs';
 import { serve } from './serve.mjs';
 import { QUESTIONS } from '../lib/count.mjs';
-const CSS = '#bar{height:0!important;overflow:hidden}#stage{height:630px!important}html{overflow:hidden}#head{font-size:56px!important}#what{font-size:24px!important;top:8px!important}#sub{font-size:23px!important}#name{font-size:18px!important}#off,#back,#more,#hang~*{display:none!important}#places{min-height:640px}#hang:has(li:nth-child(16)){max-width:820px!important}';
+const CSS = '#bar{height:0!important;overflow:hidden}#stage{height:630px!important}html{overflow:hidden}#head{font-size:56px!important}#what{font-size:24px!important;top:8px!important}#sub{font-size:23px!important}#name{font-size:18px!important}#off,#back,#more,#tonight,#mine,#hang~*{display:none!important}#places{min-height:640px}#hang:has(li:nth-child(16)){max-width:820px!important}';
 const ids = [...Object.keys(JSON.parse(await readFile('data/projectors.json', 'utf8'))), ...Object.keys(QUESTIONS).map((q) => `q/${q}`)], s = await serve('dist'), c = await openChrome();
 await mkdir('dist/og', { recursive: true });
 try {
