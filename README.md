@@ -4,14 +4,6 @@
 
 첫 화면 맨 위에 **오늘 몇 시부터 극장이 되는지**가 나옵니다. 예를 들어 2026년 12월 29일 서울은 17시 32분부터이고, 흐린 12월 31일은 17시 23분부터입니다. 해 지는 시각과 구름 예보로 셈해서 날마다 다릅니다.
 
-| 폰으로 처음 연 화면 | 거실등을 끈 벽 | 다 끈 벽 |
-|---|---|---|
-| ![안 보인다](docs/phone-1.jpg) | ![더 또렷하다](docs/phone-2.jpg) | ![극장이 된다](docs/phone-3.jpg) |
-
-| 25대를 한 벽에 | 이번 주 시각 | 우리 집 벽 재기 |
-|---|---|---|
-| ![25대](docs/phone-4.jpg) | ![이번 주](docs/phone-5.jpg) | ![벽 재기](docs/phone-6.jpg) |
-
 ## 누가 언제 여나
 
 - 처음: 프로젝터를 켰는데 벽이 뿌연 저녁. 단추 하나로 거실등을 끄고, 새로 사지 않아도 되는지 봅니다.
@@ -21,8 +13,6 @@
 ## 찾은 것
 
 [GenRank.com](https://www.genrank.com) API로 받은 프로젝터 질문 4개, 9주치 AI 답 256개를 읽었습니다. 191개가 어두운 방이나 커튼, 불 끄기를 말했지만 벽이 몇 럭스여야 하는지 말한 답은 0개였습니다. 그래서 답에 이름이 나온 프로젝터 25대를 같은 벽에 걸어 셈했습니다. 600루멘에 스탠드만 켠 벽(15배)이 3,000루멘에 거실등을 켠 벽(10배)보다 또렷합니다. 거실등까지 켠 벽이 스탠드만 켠 벽보다 다섯 배 넘게 밝으면 늘 그렇고, 여기서는 일곱 배로 잡았습니다.
-
-시연 영상은 [web/demo.mp4](web/demo.mp4)입니다. 거실은 3D 프로그램 블렌더로 만들었고, "실제 작품 화면"이라고 적힌 대목은 이 작품을 눌러 찍은 것입니다. 목소리는 AI 음성 합성입니다.
 
 ## 실행
 
@@ -69,29 +59,6 @@ CHROME=<크롬 위치> npm run og        # 공유 그림 29장(첫 화면과 cub
 
 글과 표는 첫 HTML에 들어 있어 스크립트가 없어도 읽힙니다.
 
-## 셈하는 방법
-
-[lib/room.mjs](lib/room.mjs)에 있습니다.
-
-- 몇 배: (기계 빛 + 방 빛) 나누기 방 빛. 기계 빛은 루멘을 100인치 화면 넓이 2.757㎡로 나눈 값입니다.
-- 방 빛: 거실등과 스탠드 110럭스, 스탠드만 15럭스, 다 끈 밤 0.9럭스로 잡은 어림입니다. 한낮 커튼 131럭스는 맑은 12월 한낮의 바깥 밝기에 창으로 드는 몫 1.5%와 커튼이 들이는 몫 20%를 곱했습니다. 집마다 다르므로 직접 재거나 고를 수 있습니다.
-- 스탠드 끄기의 값: 비가 루멘 나누기 럭스라서, 끄기 전 럭스를 끈 뒤 럭스로 나눈 만큼 루멘을 늘린 것과 같습니다.
-- 몇 시부터: 도시의 해 높이로 바깥 밝기를 구하고, 불을 끈 벽이 영화 기준 80배가 되는 때를 찾습니다. 여기에 [lib/sky.mjs](lib/sky.mjs)가 구름을 넣습니다. 구름이 하늘을 덮은 몫을 c라 하면 빛은 1 - 0.75 × c^3.4만큼 남습니다. Kasten과 Czeplak이 1980년에 낸 식이고, 원 논문은 못 보고 널리 옮겨 쓰는 계수를 썼습니다. 해가 진 뒤에도 같은 몫으로 준다고 본 어림입니다. 120루멘과 180루멘 기계는 다 꺼도 모자라서 시각을 적지 않습니다.
-- 벽 재기: 폰 화면을 켠 순간과 끈 순간의 벽 밝기 비만 씁니다. 벽 색과 카메라 노출이 약분됩니다. 폰 화면을 550니트로 잡아서 폰에 따라 두 배쯤 틀릴 수 있습니다. 가짜 카메라 영상으로만 시험했고 진짜 폰에서는 아직 재 보지 않았습니다. 잰 값은 그 기기에만 남고, 다시 열면 우리 집 벽에서 시작합니다.
-- 배수는 방 빛만 셈한 값입니다. 기계가 내는 검은빛과 벽에서 되비치는 빛은 넣지 않아, 다 끈 방의 실제 배수는 이보다 낮습니다.
-
-## 엮은 자료
-
-| 자료 | 쓰는 곳 |
-|---|---|
-| GenRank.com AI 답 9주치 256개 | 어떤 프로젝터를 걸지, AI가 무엇을 말하지 않았는지 |
-| LG, 벤큐, 뷰소닉, 엡손 제품 쪽 | 14대의 공식 밝기. AI 도구로 한 쪽씩 열어 확인함. 주소는 [data/projectors.json](data/projectors.json) |
-| AI 답에 적힌 밝기 | 제조사 쪽에서 못 찾은 11대. 화면에 "AI가 적음"이라고 표시 |
-| [W3C 대비 안내](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html) | ISO 9241-3이 권한 글자 대비 최소 3배 |
-| [스크린 회사 Goo Systems의 글](https://www.goosystemscanada.com/blogs/persistence_of_vision/15676469-real-contrast-ratio-vs-projector-specification-contrast-ratio), [Insight Media 기사](https://www.insightmedia.info/infocomm-issues-draft-standard-for-contrast-on-direct-view-displays-but-is-it-right/) | ANSI/INFOCOMM 3M-2011이 움직이는 영상에 정한 최소 80배. 표준 원문은 못 보고 두 글로 확인함 |
-| [Open-Meteo](https://open-meteo.com/) 구름 예보, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko) | 오늘과 이번 주 시각. 브라우저가 고른 도시의 좌표만 보내 키 없이 받고 세 시간 동안 다시 받지 않음 |
-| [산게쓰 커튼 안내](https://www.sangetsu.co.jp/style/curtain_choose04.html) | 암막 3급이 막는 빛 99.40% |
-
 ## 휴대폰과 화면
 
 벽이 곧 화면입니다. 카드와 상자를 쓰지 않고, 글씨를 벽에 바로 얹었습니다. 바탕색은 고른 색이 아니라 그때 벽 밝기이고, 등을 끄면 벽과 글씨가 같이 밤이 됩니다. 큰 글씨는 영화 제목처럼 굵은 명조, 읽는 글은 고딕입니다. 색은 벽, 먹색, 불빛 노랑 셋이고 노랑은 다음에 누를 단추와 오늘, 지금 고른 것에만 씁니다.
@@ -109,5 +76,31 @@ CHROME=<크롬 위치> npm run og        # 공유 그림 29장(첫 화면과 cub
 320×568부터 430×932까지 여섯 크기, 등의 세 상태, 날씨를 받았을 때와 못 받았을 때에서 가로 넘침 0, 누르는 칸 44px 이상, 글 겹침 없음을 [scripts/phone.mjs](scripts/phone.mjs)가 잽니다. 하나라도 어긋나면 배포가 멈춥니다. 넓은 화면과 가로로 눕힌 폰도 눈으로 봤습니다. 동작 줄이기 설정이면 눈이 멈추고 불이 바로 바뀝니다.
 
 제목 글꼴은 [Noto Serif KR(SIL OFL 1.1)](LICENSE-font.txt)에서 쓰는 글자만 골라 33KB로 줄인 것입니다.
+
+| 폰으로 처음 연 화면 | 거실등을 끈 벽 | 다 끈 벽 |
+|---|---|---|
+| ![안 보인다](docs/phone-1.jpg) | ![더 또렷하다](docs/phone-2.jpg) | ![극장이 된다](docs/phone-3.jpg) |
+
+| 25대를 한 벽에 | 이번 주 시각 | 우리 집 벽 재기 |
+|---|---|---|
+| ![25대](docs/phone-4.jpg) | ![이번 주](docs/phone-5.jpg) | ![벽 재기](docs/phone-6.jpg) |
+
+## 셈
+
+몇 배는 (기계 빛 + 방 빛) 나누기 방 빛입니다. 방 빛은 거실등과 스탠드 110럭스, 스탠드만 15럭스, 다 끈 밤 0.9럭스로 잡은 어림이라 집마다 다릅니다. 오늘 시각은 해 높이와 구름 예보로 바깥 밝기를 구해, 불을 끈 벽이 영화 기준 80배가 되는 때입니다. 폰으로 벽 재기는 가짜 카메라 영상으로만 시험했고 진짜 폰에서는 아직 재 보지 않았습니다. 식과 한계는 [docs/method.md](docs/method.md)에 있습니다.
+
+## 엮은 자료
+
+| 자료 | 쓰는 곳 |
+|---|---|
+| GenRank.com AI 답 9주치 256개 | 어떤 프로젝터를 걸지, AI가 무엇을 말하지 않았는지 |
+| LG, 벤큐, 뷰소닉, 엡손 제품 쪽 | 14대의 공식 밝기. AI 도구로 한 쪽씩 열어 확인함. 주소는 [data/projectors.json](data/projectors.json) |
+| AI 답에 적힌 밝기 | 제조사 쪽에서 못 찾은 11대. 화면에 "AI가 적음"이라고 표시 |
+| [W3C 대비 안내](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html) | ISO 9241-3이 권한 글자 대비 최소 3배 |
+| [스크린 회사 Goo Systems의 글](https://www.goosystemscanada.com/blogs/persistence_of_vision/15676469-real-contrast-ratio-vs-projector-specification-contrast-ratio), [Insight Media 기사](https://www.insightmedia.info/infocomm-issues-draft-standard-for-contrast-on-direct-view-displays-but-is-it-right/) | ANSI/INFOCOMM 3M-2011이 움직이는 영상에 정한 최소 80배. 표준 원문은 못 보고 두 글로 확인함 |
+| [Open-Meteo](https://open-meteo.com/) 구름 예보, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko) | 오늘과 이번 주 시각. 브라우저가 고른 도시의 좌표만 보내 키 없이 받고 세 시간 동안 다시 받지 않음 |
+| [산게쓰 커튼 안내](https://www.sangetsu.co.jp/style/curtain_choose04.html) | 암막 3급이 막는 빛 99.40% |
+
+시연 영상은 [web/demo.mp4](web/demo.mp4)입니다. 거실은 3D 프로그램 블렌더로 만들었고, "실제 작품 화면"이라고 적힌 대목은 이 작품을 눌러 찍은 것입니다. 목소리는 AI 음성 합성입니다.
 
 출처: GenRank.com. 많이 나왔다고 좋은 제품이라는 뜻은 아닙니다. 코드와 그림은 생성형 AI Claude로 만들었습니다.
