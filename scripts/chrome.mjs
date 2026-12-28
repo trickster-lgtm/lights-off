@@ -11,7 +11,7 @@ const RETRY = { recursive: true, force: true, maxRetries: 10, retryDelay: 300 };
 // 크롬을 띄우고, 어떻게 끝나든(오류, 중간에 멈춤) 크롬과 프로필 폴더를 남기지 않는다.
 export async function launch(chrome, prefix = 'lights-chrome-') {
   const profile = await mkdtemp(path.join(os.tmpdir(), prefix));
-  const proc = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--disable-component-update', '--disable-background-networking', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const proc = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--disable-component-update', '--disable-background-networking', ...(process.env.CI ? ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const gone = new Promise((ok) => proc.once('exit', ok));
   const last = () => {
     proc.kill();
