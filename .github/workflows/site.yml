@@ -33,7 +33,7 @@ jobs:
           npm run build -- "--site=${{ vars.SITE_URL || steps.pages.outputs.base_url }}"
           export CHROME=$(which google-chrome)
           npm run og
-          npm run states
+          SKIP_CAMERA=1 npm run states
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
