@@ -15,7 +15,7 @@ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float box(vec2 p,vec2 a,vec2 b){vec2 q=step(a,p)*step(p,b);return q.x*q.y;}
 // 스탠드 갓 위아래로 퍼지는 빛. 화면 자리에서 1이 되게 바깥에서 나눠 둠(P.z)
-float lampAt(vec2 p){vec2 d=(p-P.xy)/A;float r=dot(d,d);float a=max(0.,abs(d.x)-20.)/(max(0.,abs(d.y)-26.)+10.);float c=smoothstep(1.25,.15,a)*smoothstep(20.,44.,abs(d.y));return (c*.75+.55)/(r/30000.+1.);}
+float lampAt(vec2 p){vec2 d=(p-P.xy)/A;float r=dot(d,d);float a=max(0.,abs(d.x)-20.)/(max(0.,abs(d.y)-26.)+10.);float c=smoothstep(1.25,.15,a)*smoothstep(20.,44.,abs(d.y));float k=M.z/A;return (c*.7+.85)/(r/(k*k*1.3)+1.);}
 // 등 바로 둘레가 하얗게 날아가지 않게 누름
 float soft(float q){return q*1.17/(1.+q/6.);}
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);
@@ -44,33 +44,35 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);
  vec3 v=L*ex;v=v*(1.+v/9.)/(1.+v)*1.28;float hi=max(v.r,max(v.g,v.b));v=mix(v,vec3(hi),smoothstep(.9,1.6,hi)*.4)*min(1.,1./max(hi,1e-3)*(1.-.06*exp(1.-max(hi,1.))));v=pow(clamp(v,0.,1.),vec3(1./2.2));v+=(h(p+fract(T))-.5)/200.;gl_FragColor=vec4(v,1.);}`;
 
 let gl, U = {}, G = {};
-const lampAt = (x, y) => { const dx = (x - G.P[0]) / G.A, dy = (y - G.P[1]) / G.A, r = dx * dx + dy * dy, S = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }; return (S(1.25, 0.15, Math.max(0, Math.abs(dx) - 20) / (Math.max(0, Math.abs(dy) - 26) + 10)) * S(20, 44, Math.abs(dy)) * 0.75 + 0.55) / (r / 30000 + 1); };
+const lampAt = (x, y) => { const dx = (x - G.P[0]) / G.A, dy = (y - G.P[1]) / G.A, r = dx * dx + dy * dy, S = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }; return (S(1.25, 0.15, Math.max(0, Math.abs(dx) - 20) / (Math.max(0, Math.abs(dy) - 26) + 10)) * S(20, 44, Math.abs(dy)) * 0.7 + 0.85) / (r / ((G.M[2] / G.A) ** 2 * 1.3) + 1); };
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight, k = Math.min(devicePixelRatio || 1, 2), bar = $('bar').offsetHeight, room = h - bar;
   const wide = w > h, mw = Math.min(wide ? w * 0.60 : w - 32, (room * (h < 520 ? 0.44 : wide ? 0.47 : 0.42)) * 16 / 9), mh = mw * 9 / 16, low = h < 520;
   const mx = wide ? Math.max(32, (w - mw) * 0.34) : (w - mw) / 2, my = low ? 122 : Math.max(room * 0.27, wide ? Math.min(262, room * 0.32) : 168), unit = Math.max(0.62, Math.min(1.7, (room - my - mh) / (wide ? 210 : 330)));
-  const floor = room - (low ? 30 : 62 * unit), tall = Math.min(74, (floor - my - mh - (wide ? 84 : 76)) / unit), lu = wide ? Math.min(2.3, h / 390) : unit, px = wide ? Math.min(w - 48 * lu, mx + mw + 92 * lu) : w - 44 * unit, py = floor - lu * (wide ? 150 : 156);
+  const floor = room - (low ? 30 : 62 * unit), tall = Math.min(74, (floor - my - mh - 110) / unit), lu = wide ? Math.min(2.3, h / 390) : unit, px = wide ? Math.min(w - 48 * lu, mx + mw + 92 * lu) : w - 44 * unit, py = floor - lu * (wide ? 150 : 156);
   cv.width = w * k; cv.height = h * k; G = { k, D: unit * k, A: lu * k, C: tall < 26 ? 0 : tall, F: floor * k, M: [mx * k, my * k, mw * k, mh * k], P: [px * k, py * k] };
   let s = 0; for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) s += lampAt((mx + mw * (i + 0.5) / 8) * k, (my + mh * (j + 0.5) / 5) * k); G.z = s / 40;
   stage.style.setProperty('--x', mx + 'px'); stage.style.setProperty('--y', my + 'px'); stage.style.setProperty('--y2', my + mh + 'px'); stage.style.setProperty('--w', mw + 'px');
   Object.assign($('lamp').style, { left: px - 32 * lu + 'px', top: py - 34 * lu + 'px', width: 64 * lu + 'px', height: Math.max(48, floor - py + 40 * lu) + 'px' });
 }
-// 눈이 방 밝기에 맞춰 가듯, 노출이 천천히 따라간다
-const aim = () => { const amb = now.ceil + now.lamp + LUX.rest; return Math.log(0.66 / Math.max(amb * 0.79, 0.085 * now.lumen / M2)); };
+// 눈이 방 밝기에 맞춰 가듯, 노출이 천천히 따라간다.
+const expo = (amb, w) => Math.log(0.66 / Math.max(amb * 0.79, 0.085 * w)), aim = () => expo(now.ceil + now.lamp + LUX.rest, now.lumen / M2);
+const goal = (k) => (own !== null ? (k === 'ceil' ? Math.max(0, own - LUX.rest) : 0) : on[k] ? LUX[k] : 0);
 // 화면 밖이면 그리지 않는다. 폰이 덜 뜨거워진다
 const away = (e) => { const r = e.getBoundingClientRect(); return r.bottom < 0 || r.top > innerHeight; };
 let last = 0;
 function draw(ms) {
   const dt = Math.min(0.1, (ms - last) / 1000 || 0), jump = still.matches || !gl; last = ms;
-  for (const k of ['ceil', 'lamp']) { const to = own !== null ? (k === 'ceil' ? Math.max(0, own - LUX.rest) : 0) : on[k] ? LUX[k] : 0; now[k] = jump ? to : to + (now[k] - to) * Math.exp(-dt / 0.045); }
+  for (const k of ['ceil', 'lamp']) { const to = goal(k); now[k] = jump ? to : to + (now[k] - to) * Math.exp(-dt / 0.045); }
   now.lumen = jump ? lumen() : lumen() + (now.lumen - lumen()) * Math.exp(-dt / 0.12);
-  now.ex = now.ex === 0 || jump ? aim() : aim() + (now.ex - aim()) * Math.exp(-dt / 0.75);
+  now.ex = now.ex === 0 || jump ? aim() : aim() + (now.ex - aim()) * Math.exp(-dt / 0.5);
   if (gl && !away(stage)) {
     gl.viewport(0, 0, cv.width, cv.height); const f = (n, ...v) => gl[`uniform${v.length}f`](U[n], ...v);
     f('R', cv.width, cv.height); f('M', ...G.M); f('C', G.C); f('D', G.D); f('A', G.A); f('F', G.F); f('ceilL', now.ceil); f('lampL', now.lamp); f('rest', LUX.rest); f('white', now.lumen / M2); f('ex', Math.exp(now.ex)); f('T', jump ? 3 : ms / 1000); f('snow', 1); f('P', ...G.P, G.z);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  const wall = (now.ceil * 1.06 + now.lamp * 0.8 + LUX.rest) * 0.79 * Math.exp(now.ex); stage.classList.toggle('night', wall < 0.235);
+  // 글씨 색은 눈이 다 맞은 뒤의 벽 밝기로 정한다. 맞춰 가는 동안의 밝기로 정하면 색이 두 번 바뀐다
+  const c = goal('ceil'), l = goal('lamp'); stage.classList.toggle('night', (c * 1.06 + l * 0.8 + LUX.rest) * 0.79 * Math.exp(expo(c + l + LUX.rest, lumen() / M2)) < 0.235);
   if (!gl) { const amb = now.ceil + now.lamp + LUX.rest, v = Math.min(1, 0.79 * amb * Math.exp(now.ex)); stage.style.background = `rgb(${[1, 0.98, 0.94].map((c) => Math.round(225 * c * v ** 0.45 + 8)).join()})`; $('flat').style.opacity = Math.min(1, 1.1 - 1 / times(lumen(), amb)); }
   if (!jump && gl) requestAnimationFrame(draw);
 }
@@ -133,9 +135,9 @@ function hang(step) {
 }
 function glow(ms) {
   const to = steps()[wall.step][1], dt = Math.min(0.05, wall.last ? (ms - wall.last) / 1000 : 0), jump = still.matches || !wall.ex || away($('places')); wall.last = ms;
-  wall.lux = jump ? to : to + (wall.lux - to) * Math.exp(-dt / 0.045); const want = Math.log(0.66 / Math.max(wall.lux * 0.79, 0.085 * mid)); wall.ex = jump ? want : want + (wall.ex - want) * Math.exp(-dt / 0.75);
+  wall.lux = jump ? to : to + (wall.lux - to) * Math.exp(-dt / 0.045); const want = expo(wall.lux, mid); wall.ex = jump ? want : want + (wall.ex - want) * Math.exp(-dt / 0.5);
   const e = Math.exp(wall.ex) * 0.79, blue = Math.max(0, 1 - wall.lux / 8), tint = TINT.map((t, c) => t + (NIGHT[c] - t) * blue), bare = tint.map((t) => Math.round(tone(wall.lux * t * e)));
-  $('places').style.setProperty('--wall', `rgb(${bare})`); $('places').classList.toggle('night', bare[1] < 125);
+  $('places').style.setProperty('--wall', `rgb(${bare})`); $('places').classList.toggle('night', tone(to * Math.exp(expo(to, mid)) * 0.79 * TINT[1]) < 125); // 글씨 색은 눈이 다 맞은 뒤의 벽으로 정한다
   if (film) for (const h of hung) {
     const o = (h.o ??= h.g.createImageData(film.width, film.height)), d = o.data, s = film.data, T = tint.map((t) => Uint8ClampedArray.from(POW, (p) => tone((wall.lux * t + p * h.w) * e)));
     for (let i = 0; i < s.length; i += 4) { d[i] = T[0][s[i]]; d[i + 1] = T[1][s[i + 1]]; d[i + 2] = T[2][s[i + 2]]; d[i + 3] = 255; }
