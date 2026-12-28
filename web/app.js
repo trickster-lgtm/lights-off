@@ -1,10 +1,10 @@
-import { READ, LUX, M2, PLACES, HEAD, times, num, level, worth, when, hm } from './lib/room.mjs';
+import { READ, CINEMA, EXPERT, LUX, M2, PLACES, HEAD, BETTER, times, num, level, when, hm } from './lib/room.mjs';
 import { NOTICE, STALE_DAYS, picture } from './lib/notice.mjs';
 import { ask } from './wall.js';
 const $ = (i) => document.getElementById(i), stage = $('stage'), cv = $('c'), still = matchMedia('(prefers-reduced-motion: reduce)'), data = document.body.dataset;
 const PROJ = { name: data.name, lumen: +data.lumen };
 // bright: 'AI 말대로 3,000루멘으로 바꾼다'를 누른 상태. 불은 켜 둔 채다
-const EXPERT = 3000, ALL = LUX.ceil + LUX.lamp + LUX.rest, on = { ceil: true, lamp: true, bright: false }, now = { ceil: LUX.ceil, lamp: LUX.lamp, lumen: PROJ.lumen, ex: 0 };
+const ALL = LUX.ceil + LUX.lamp + LUX.rest, on = { ceil: true, lamp: true, bright: false }, now = { ceil: LUX.ceil, lamp: LUX.lamp, lumen: PROJ.lumen, ex: 0 };
 const lumen = () => (on.bright ? EXPERT : PROJ.lumen);
 let own = null, city = '서울'; // own: 우리 집에서 재거나 고른 벽 밝기(럭스)
 try { city = localStorage.getItem('city') || city; } catch { /* 저장을 막은 브라우저 */ }
@@ -48,7 +48,7 @@ const lampAt = (x, y) => { const dx = (x - G.P[0]) / G.A, dy = (y - G.P[1]) / G.
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight, k = Math.min(devicePixelRatio || 1, 2), bar = $('bar').offsetHeight, room = h - bar;
   const wide = w > h, mw = Math.min(wide ? w * 0.60 : w - 32, (room * (h < 520 ? 0.44 : wide ? 0.47 : 0.42)) * 16 / 9), mh = mw * 9 / 16, low = h < 520;
-  const mx = wide ? Math.max(32, (w - mw) * 0.34) : (w - mw) / 2, my = low ? 122 : Math.max(room * 0.27, wide ? Math.min(236, room * 0.3) : 164), unit = Math.max(0.62, Math.min(1.7, (room - my - mh) / (wide ? 210 : 330)));
+  const mx = wide ? Math.max(32, (w - mw) * 0.34) : (w - mw) / 2, my = low ? 122 : Math.max(room * 0.27, wide ? Math.min(262, room * 0.32) : 168), unit = Math.max(0.62, Math.min(1.7, (room - my - mh) / (wide ? 210 : 330)));
   const floor = room - (low ? 30 : 62 * unit), tall = Math.min(74, (floor - my - mh - (wide ? 84 : 76)) / unit), lu = wide ? Math.min(2.3, h / 390) : unit, px = wide ? Math.min(w - 48 * lu, mx + mw + 92 * lu) : w - 44 * unit, py = floor - lu * (wide ? 150 : 156);
   cv.width = w * k; cv.height = h * k; G = { k, D: unit * k, A: lu * k, C: tall < 26 ? 0 : tall, F: floor * k, M: [mx * k, my * k, mw * k, mh * k], P: [px * k, py * k] };
   let s = 0; for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) s += lampAt((mx + mw * (i + 0.5) / 8) * k, (my + mh * (j + 0.5) / 5) * k); G.z = s / 40;
@@ -74,18 +74,22 @@ function draw(ms) {
   if (!gl) { const amb = now.ceil + now.lamp + LUX.rest, v = Math.min(1, 0.79 * amb * Math.exp(now.ex)); stage.style.background = `rgb(${[1, 0.98, 0.94].map((c) => Math.round(225 * c * v ** 0.45 + 8)).join()})`; $('flat').style.opacity = Math.min(1, 1.1 - 1 / times(lumen(), amb)); }
   if (!jump && gl) requestAnimationFrame(draw);
 }
+const LATE = when(PROJ.lumen, Date.now()) !== null; // 다 꺼도 영화 기준에 모자란 기계는 시각이 없다
 const next = () => { const t = when(PROJ.lumen, Date.now(), city); return t > Date.now() ? { t, day: '오늘' } : { t: when(PROJ.lumen, Date.now() + 86400e3, city), day: '내일' }; };
 const today = () => hm(when(PROJ.lumen, Date.now(), city));
 const lx = (v) => (v < 10 ? v.toFixed(1).replace('.0', '') : Math.round(v));
 function tell() {
   const lux = own ?? (on.ceil ? LUX.ceil : 0) + (on.lamp ? LUX.lamp : 0) + LUX.rest, x = times(lumen(), lux), dark = own === null && !on.ceil && !on.lamp, end = own !== null || dark;
-  $('head').textContent = HEAD[level(x)]; const line = `흰 곳이 검은 곳의 어림 ${num(x)}배`;
-  $('sub').textContent = dark ? `스탠드를 끈 것이 어림 ${worth(PROJ.lumen, LUX.lamp + LUX.rest, LUX.rest).toLocaleString('ko-KR')}루멘짜리와 같다\n${city}에서는 오늘 ${today()}쯤부터 이렇다` : line;
+  // 거실등을 끄면, 불을 켠 채 3,000루멘으로 바꾼 벽과 견준다
+  const lamp = own === null && !on.ceil && on.lamp, rival = PROJ.lumen < EXPERT ? '3,000루멘에 거실등이면' : '거실등까지 켜면', film80 = `영화 기준은 ${CINEMA}배`;
+  $('head').textContent = lamp && level(x) === 1 && x > times(EXPERT, ALL) ? BETTER : HEAD[level(x)];
+  $('sub').textContent = dark ? `방 빛만 셈하면 어림 ${num(x)}배, ${film80}\n${LATE ? `${city}에서는 오늘 ${today()}쯤부터 이렇다` : '이 밝기로는 다 꺼도 모자란다'}`
+    : lamp ? `어림 ${num(x)}배. ${rival} ${num(times(Math.max(EXPERT, PROJ.lumen), ALL))}배\n${film80}` : `흰 곳이 검은 곳의 어림 ${num(x)}배${on.bright || own !== null ? `\n${film80}` : ''}`;
   $('which').textContent = on.bright ? '3,000루멘짜리로 바꾼 벽' : data.title; $('ai').hidden = !on.bright; $('from').hidden = on.bright;
   $('lx').textContent = own === null ? `벽을 ${lx(lux)}럭스로 잡은 어림` : `우리 집 벽 ${lx(own)}럭스쯤`;
   $('swap').hidden = !(on.ceil && own === null) || PROJ.lumen >= EXPERT; $('swap').textContent = on.bright ? `${PROJ.lumen.toLocaleString('ko-KR')}루멘으로 되돌린다` : '3,000루멘으로 바꾼다';
-  $('go').textContent = own !== null ? (level(x) < 3 ? '하나 더 끄고 다시 잰다' : '다시 잰다') : on.ceil ? '거실등을 끈다' : on.lamp ? '스탠드도 끈다' : '내 벽에서 잰다';
-  $('cal').hidden = !end; $('back').hidden = own === null && on.ceil; $('back').textContent = own !== null ? '처음 거실로' : '불을 다시 켠다'; $('say').classList.toggle('end', dark); $('more').hidden = !end;
+  $('go').textContent = own !== null ? (level(x) < 2 ? '하나 더 끄고 다시 잰다' : '다시 잰다') : on.ceil ? '거실등을 끈다' : on.lamp ? '스탠드도 끈다' : '내 벽에서 잰다';
+  $('cal').hidden = !end || !LATE; $('back').hidden = own === null && on.ceil; $('back').textContent = own !== null ? '처음 거실로' : '불을 다시 켠다'; $('say').classList.toggle('end', dark && LATE); $('more').hidden = !end;
   $('bar').classList.toggle('desk', end && !navigator.maxTouchPoints && innerWidth > 700); // 컴퓨터로는 벽을 못 재니 달력을 앞세운다
   $('lamp').hidden = own !== null; $('lamp').setAttribute('aria-pressed', on.lamp);
 }
@@ -111,9 +115,9 @@ $('cal').onclick = () => {
 
 function place() {
   for (const b of document.querySelectorAll('#cities button')) b.setAttribute('aria-pressed', b.dataset.c === city);
-  $('city-t').textContent = city; const y = new Date(Date.now() + 9 * 3600e3).getUTCFullYear(); document.querySelectorAll('#months b').forEach((b, m) => { b.textContent = hm(when(PROJ.lumen, Date.UTC(y, m, 15, 3), city)); });
+  if (!LATE) return; $('city-t').textContent = city; const y = new Date(Date.now() + 9 * 3600e3).getUTCFullYear(); document.querySelectorAll('#months b').forEach((b, m) => { b.textContent = hm(when(PROJ.lumen, Date.UTC(y, m, 15, 3), city)); });
 }
-$('cities').onclick = (e) => { const c = e.target.dataset?.c; if (!c) return; city = c; try { localStorage.setItem('city', c); } catch { /* 저장을 막은 브라우저 */ } place(); tell(); };
+if (LATE) $('cities').onclick = (e) => { const c = e.target.dataset?.c; if (!c) return; city = c; try { localStorage.setItem('city', c); } catch { /* 저장을 막은 브라우저 */ } place(); tell(); };
 
 // 한 벽에 다 걸기. 벽도 그림도 눈 밝기 하나로 그려서, 불을 끄면 한꺼번에 살아난다
 const wall = { step: 0, lux: LUX.ceil + LUX.lamp + LUX.rest, ex: 0, busy: false, last: 0 }, hung = [...document.querySelectorAll('#hang a')].map((a) => ({ w: +a.dataset.l / M2, l: +a.dataset.l, g: a.firstElementChild.getContext('2d') })), TINT = [1.03, 0.985, 0.9], NIGHT = [0.8, 0.92, 1.2], POW = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
@@ -124,7 +128,7 @@ const mid = hung.map((h) => h.w).sort((a, b) => a - b)[Math.floor(hung.length / 
 const tone = (v) => 255 * Math.min(1, (v * (1 + v / 9)) / (1 + v) * 1.28) ** (1 / 2.2);
 function hang(step) {
   wall.step = step; const [name, lux, label] = steps()[step], n = hung.filter((h) => times(h.l, lux) >= READ).length;
-  $('hang-t').textContent = `${name}. ${lx(lux)}럭스로 ${own !== null && !step ? '잰 벽' : '잡은 어림'}`; $('hang-n').textContent = n === hung.length ? `${n}대 모두` : `${hung.length}대 가운데 ${n}대`; $('all').textContent = label;
+  $('hang-t').textContent = `${name}. ${lx(lux)}럭스로 ${own !== null && !step ? '잰 벽' : '잡은 어림'}`; $('hang-n').textContent = n === hung.length ? `${n}대 모두` : `${hung.length}대 가운데 ${n}대`; $('hang-c').textContent = `영화 기준 ${CINEMA}배를 넘는 것은 ${hung.filter((h) => times(h.l, lux) >= CINEMA).length}대`; $('all').textContent = label;
   if (!wall.busy) { wall.busy = true; wall.last = 0; requestAnimationFrame(glow); }
 }
 function glow(ms) {

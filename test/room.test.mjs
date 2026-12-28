@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { PLACES, READ, CLEAR, HEAD, level, times, worth, when, hm, CITIES } from '../lib/room.mjs';
+import { PLACES, READ, CINEMA, HEAD, level, times, worth, when, hm, CITIES } from '../lib/room.mjs';
 import { QUESTIONS, countWeek, only, total } from '../lib/count.mjs';
 import { outdoorLux } from '../lib/dusk.mjs';
 import { edgeRatio, lit, roomLux } from '../lib/light.mjs';
@@ -15,12 +15,13 @@ test('600루멘에 스탠드만 켠 벽이 3,000루멘에 거실등을 켠 벽�
 test('스탠드를 끈 것과 같은 루멘짜리는 정말 같은 배수를 낸다', () => {
   const w = worth(600, PLACES[2].lux, PLACES[3].lux); assert.ok(Math.abs(times(w, PLACES[2].lux) / times(600, PLACES[3].lux) - 1) < 0.02);
 });
-test('큰 글씨는 화면에 적은 배수로만 갈린다', () => { assert.equal(HEAD[level(times(3000, PLACES[0].lux))], '흐리게 보인다'); assert.equal(HEAD[level(times(600, PLACES[2].lux))], '또렷하게 보인다'); assert.equal(CLEAR, 15); for (const p of Object.values(projectors)) assert.equal(level(times(p.lumen, PLACES[0].lux)) > 0, times(p.lumen, PLACES[0].lux) >= READ); });
+test('큰 글씨는 화면에 적은 배수로만 갈린다', () => { assert.equal(HEAD[level(times(3000, PLACES[0].lux))], '보이지만 흐리다'); assert.equal(HEAD[level(times(600, PLACES[2].lux))], '보이지만 흐리다'); assert.equal(HEAD[level(times(600, PLACES[3].lux))], '극장이 된다'); assert.equal(CINEMA, 80); for (const p of Object.values(projectors)) assert.equal(level(times(p.lumen, PLACES[0].lux)) > 0, times(p.lumen, PLACES[0].lux) >= READ); });
 test('스탠드만 켜면 모든 기계가 3배를 넘고, 거실등을 켜면 절반도 안 넘는다', () => { const n = Object.keys(projectors).length; assert.equal(passing(D, PLACES[2].lux), n); assert.ok(passing(D, PLACES[0].lux) < n / 2); assert.equal(READ, 3); });
 test('해가 짧은 달일수록 이르고, 밝은 기계일수록 이르다', () => {
   const at = (d, l = 600) => hm(when(l, Date.parse(`${d}T12:00:00+09:00`))).split('시').reduce((s, x, i) => s + (parseInt(x, 10) || 0) * (i ? 1 : 60), 0);
-  assert.ok(at('2026-12-15') < at('2026-06-15')); assert.ok(at('2026-12-15', 4000) < at('2026-12-15', 120)); for (const c of Object.keys(CITIES)) assert.ok(when(600, Date.now(), c));
+  assert.ok(at('2026-12-15') < at('2026-06-15')); assert.ok(at('2026-12-15', 4000) < at('2026-12-15', 300)); for (const c of Object.keys(CITIES)) assert.ok(when(600, Date.now(), c));
 });
+test('다 꺼도 영화 기준에 모자란 기계에는 시각을 적지 않는다', () => { for (const p of Object.values(projectors)) assert.equal(when(p.lumen, Date.now()) === null, times(p.lumen, PLACES[3].lux) < CINEMA, p.name); });
 test('해 질 때 바깥 밝기가 알려진 폭(410~585럭스) 안이다', () => assert.ok(outdoorLux(-0.833) > 410 && outdoorLux(-0.833) < 585));
 test('화면을 켠 순간과 끈 순간의 비에서 방 밝기를 되찾는다', () => {
   const L = lit(1), flips = Array.from({ length: 12 }, (_, i) => ({ t: 400 + i * 400, on: i % 2 === 0 })), frames = []; for (let t = 0; t < 5600; t += 33) { const f = flips.filter((x) => x.t + 100 <= t).at(-1); frames.push({ t, v: f?.on ? 0.4 : 0.2 }); }
