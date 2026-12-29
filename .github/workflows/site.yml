@@ -26,15 +26,20 @@ jobs:
       - run: npm test
       - uses: actions/configure-pages@v5
         id: pages
-      - name: 페이지와 공유 그림을 만들고 늦거나 끊긴 화면 시험하기
+      - name: 글꼴 받기
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          echo "CHROME=$(which google-chrome)" >> "$GITHUB_ENV"
+      - name: 페이지와 공유 그림 만들기
+        run: |
           npm run build -- "--site=${{ vars.SITE_URL || steps.pages.outputs.base_url }}"
-          export CHROME=$(which google-chrome)
           npm run og
-          SKIP_CAMERA=1 npm run states
-          npm run phone
+      # 떨어지면 마지막 몇 줄을 바깥에서도 보이는 알림으로 남긴다
+      - name: 늦거나 끊긴 화면 시험하기
+        run: SKIP_CAMERA=1 npm run states > log.txt 2>&1 || { cat log.txt; echo "::error::$(tail -n 25 log.txt | cut -c1-300 | tr '\n' '|')"; exit 1; }
+      - name: 폰 여섯 크기 재기
+        run: npm run phone > log.txt 2>&1 || { cat log.txt; echo "::error::$(tail -n 25 log.txt | cut -c1-600 | tr '\n' '|')"; exit 1; }
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
