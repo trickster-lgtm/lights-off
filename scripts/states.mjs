@@ -37,8 +37,19 @@ try {
   // 깜박임에 맞춰 재는 시험이라 그래픽 장치가 없는 느린 배포 서버에서는 때가 어긋난다. 거기서는 건너뛰고, 올리기 전에 내 컴퓨터에서 돌린다
   if (process.env.SKIP_CAMERA) console.log('가짜 카메라로 벽 재기: 건너뜀(내 컴퓨터에서만 시험)');
   for (const room of process.env.SKIP_CAMERA ? [] : [125, 15, 1]) {
-    await c.evaluate(`window.room=${room}`); await click('#meas .big'); for (let i = 0; i < 45 && !(await c.evaluate('document.getElementById("meas").hidden')); i++) await wait(1000);
+    await c.evaluate(`window.room=${room}`); const gone = () => c.evaluate('document.getElementById("meas").hidden');
+    for (let k = 0; k < 3 && !(await gone()); k++) { if (k) console.log('컴퓨터가 버벅여 못 쟀다고 함. 다시 누름'); await click('#meas .big'); await wait(500); for (let i = 0; i < 45 && !(await gone()) && !(await c.evaluate('document.querySelector("#meas .why")')); i++) await wait(1000); }
     const s = await text('lx'), got = Number(s.match(/([\d.]+)럭스/)?.[1]); console.log(`가짜 카메라 ${room}럭스: ${await text('head')}, ${s}`); assert.ok(got > room / 2 && got < room * 2); await click('#go');
+  }
+  // 우리 집 벽: 거절, 벌써 어두운 방, 등을 끄고 다시 켜기
+  await click('#meas .off'); await c.evaluate('localStorage.removeItem("wall")'); await c.goto(url); await until('lx', (t) => /잡은 어림/.test(t)); const say = () => c.evaluate('document.getElementById("meas").innerText');
+  await click('#real'); assert.match(await say(), /저장하지 않는다/); await click('#meas .big'); await wait(400); assert.equal(await c.evaluate('document.querySelector("#meas .why").textContent'), NOTICE.nosee); console.log('벽에 걸기, 카메라 거절: 알리고 다시 비출 수 있음');
+  if (!process.env.SKIP_CAMERA) {
+    await c.evaluate(`(()=>{window.wall=.001;let E=0,L=0,p=performance.now();const k=document.createElement('canvas');k.width=320;k.height=240;const g=k.getContext('2d');const draw=()=>{const t=performance.now(),d=t-p;p=t;L=window.wall+(L-window.wall)*Math.exp(-d/20);const w=Math.min(20,2.1/L);E=E?E+(w-E)*(1-Math.exp(-d/600)):w;for(let i=0;i<192;i++){const y=Math.round(255*Math.min(1,L*.42*E*(.2+.6*((i*7919%97)/97)))**(1/2.2));g.fillStyle='rgb('+y+','+y+','+y+')';g.fillRect(i%16*20,(i>>4)*20,20,20)}};draw();setInterval(draw,25);navigator.mediaDevices.getUserMedia=async()=>k.captureStream(30)})()`);
+    await click('#meas .big'); await wait(2500); assert.ok((await say()).includes(NOTICE.already)); await c.evaluate('window.wall=1'); await wait(3500); assert.match(await say(), /^안 보인다[\s\S]+진짜 거실등 스위치를 끈다/);
+    await c.evaluate(`window.wall=1/7`); await wait(900); const r = Number((await say()).match(/적어도 ([\d.]+)배/)?.[1]); console.log(`벽에 걸기, 진짜 등을 7배 끔: ${r}배로 알아챔`); assert.ok(r > 3.5 && r < 7.5); await wait(1200); await c.evaluate('window.wall=1'); await wait(700); assert.match(await say(), /^안 보인다/);
+    await wait(1500); await c.evaluate('window.wall=1/7'); await wait(900); await click('#meas .off'); assert.match(await text('sub'), /진짜 등을 끄니 적어도/); assert.equal(await text('go'), '벽을 다시 비춘다'); await click('#back'); assert.equal(await text('head'), '안 보인다'); console.log('벽에 걸기: 다시 켜면 처음으로, 닫으면 그 벽으로, 처음 거실로');
+    await click('#real');
   }
   await click('#meas .off'); await click('#pick button:nth-child(3)'); assert.match(await text('lx'), /15럭스쯤/); console.log('못 재는 폰: 켜 둔 등을 고르면 됨');
   await click('#cities [data-c="부산"]'); assert.equal(await text('city-t'), '부산'); await c.evaluate(`URL.createObjectURL=(b)=>{b.text().then((t)=>{window.ics=t});return 'blob:x'};HTMLAnchorElement.prototype.click=()=>{}`); await c.evaluate('document.getElementById("cal").onclick()'); await wait(200); assert.match(await c.evaluate('window.ics'), /BEGIN:VEVENT[\s\S]+DTSTART:\d{8}T\d{6}Z[\s\S]+TRIGGER:-PT10M/); console.log('달력 파일: 됨');

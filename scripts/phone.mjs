@@ -6,7 +6,7 @@ import { openChrome } from './chrome.mjs';
 import { serve } from './serve.mjs';
 const SIZES = [[320, 568], [360, 640], [375, 812], [390, 844], [412, 915], [430, 932]], s = await serve('dist'), c = await openChrome(), wait = (t) => new Promise((r) => setTimeout(r, t));
 const LOOK = `(()=>{const on=(e)=>e&&!e.hidden&&getComputedStyle(e).display!=='none',lines=(e)=>{if(e.id==='bar')return [e.getBoundingClientRect()];const g=document.createRange();g.selectNodeContents(e);return [...g.getClientRects()].filter((r)=>r.width>1)};
-const ids=['what','at','why-at','head','sub','back','which','from','lx','mine','more','bar'],box=ids.map((i)=>[i,document.getElementById(i)]).filter(([,e])=>on(e)).flatMap(([i,e])=>lines(e).map((r)=>[i,r]));
+const ids=['what','at','why-at','head','sub','back','which','from','lx','swap','mine','more','bar'],box=ids.map((i)=>[i,document.getElementById(i)]).filter(([,e])=>on(e)).flatMap(([i,e])=>lines(e).map((r)=>[i,r]));
 const hit=[];for(const [p,x] of box)for(const [q,y] of box)if(p<q&&Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>8)hit.push(p+'+'+q);
 const low=[...document.querySelectorAll('#stage button,#stage select,.big,#cities button,#pick button')].filter((e)=>on(e)&&e.offsetParent&&!e.closest('#why-at')).filter((e)=>e.getBoundingClientRect().height<43.5).map((e)=>e.id||e.textContent);
 const top=(i)=>Math.round(document.getElementById(i).getBoundingClientRect().top);

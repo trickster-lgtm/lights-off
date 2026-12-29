@@ -29,7 +29,8 @@ async function run(done) {
   for (let k = 0; k < 3 && cam; k++) { r = await blink(gray); if (!r) break; const n = nextGray(r.ratio, gray); if (Math.abs(n - gray) < 12 || k === 2) break; gray = n; }
   box.classList.remove('lit'); box.style.background = ''; lock?.release?.();
   if (!cam) return;
-  if (!r || !(r.ratio > 1.03) || r.spread > 0.35 * Math.log(r.ratio) + 0.03) return ask(done, NOTICE.unread);
+  // 브라우저가 버벅여 견줄 수 있는 깜박임이 반이 안 되면 틀린 값이 나올 수 있다. 그때는 못 쟀다고 한다
+  if (!r || r.edges < 7 || !(r.ratio > 1.03) || r.spread > 0.35 * Math.log(r.ratio) + 0.03) return ask(done, NOTICE.unread);
   const L = lit(innerHeight / screen.height), lux = roomLux(r.ratio, gray, L.phone, L.dy); close(); done(lux);
 }
 export function ask(done, why) {

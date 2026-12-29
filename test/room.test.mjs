@@ -5,7 +5,8 @@ import { PLACES, READ, CINEMA, HEAD, level, times, worth, when, darkNow, hm, CIT
 import { QUESTIONS, countWeek, need, only, swing, total } from '../lib/count.mjs';
 import { outdoorLux } from '../lib/dusk.mjs';
 import { cloudAt, read, sky, through } from '../lib/sky.mjs';
-import { edgeRatio, lit, roomLux } from '../lib/light.mjs';
+import { edgeRatio, lit, roomLux, toLight } from '../lib/light.mjs';
+import { watch } from '../lib/switch.mjs';
 import { page, passing, columns } from '../lib/page.mjs';
 
 const projectors = JSON.parse(await readFile('data/projectors.json', 'utf8'));
@@ -47,3 +48,25 @@ test('낮에 필요하다고 말한 밝기만 센다', () => {
   for (const t of ['낮에도 쓰려면 AVUE Q7 이상', '4,000안시 루멘의 압도적인 밝기로 낮 시간에도 선명함', '낮에 보기 어렵기 때문에, 최소 300~500 안시루멘 이상', '밝기가 낮은 300안시 이상', '밤에는 300안시 이상']) assert.equal(need(t), null, t);
 });
 test('한 주 사이에 바꿔 말한 두 답은 질문도 AI도 같고, 둘 다 커튼을 말하지 않는다', () => { const [a, b] = swing(D.sum.day); assert.equal(a.q, b.q); assert.equal(a.m, b.m); assert.equal(Date.parse(b.week) - Date.parse(a.week), 7 * 86400e3); assert.ok(!/커튼/.test(a.say + b.say)); for (const d of [a, b]) assert.ok(html.includes(d.say)); assert.equal(swing([]), null); });
+
+// 가짜 방과 가짜 카메라: 등이 바뀌면 노출이 tau(ms)로 늦게 따라와 어두워진 것을 감춘다. plan은 [언제, 방 빛]
+function film({ tau, plan, shake = 0, hide = 0, end = 11000 }) {
+  let seed = 7, L = plan[0][1], E = 0; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, wall = Array.from({ length: 200 }, () => 0.15 + 0.7 * R()), seen = [], out = [], add = watch();
+  for (let t = 0; t < end; t += 33) {
+    const to = plan.filter((p) => p[0] <= t).at(-1)[1]; L = to + (L - to) * Math.exp(-33 / 20); seen.push(L); const want = Math.min(60, 2.1 / (seen.at(-3) ?? L)); E = E ? E + (want - E) * (1 - Math.exp(-33 / tau)) : want;
+    const o = Math.round((Math.sin(t / 190) + 1) * shake), v = Array.from({ length: 192 }, (_, i) => { const g = Math.round(255 * Math.min(1, L * 0.42 * wall[i + o] * E * (t > 3000 && i < 192 * hide ? 0.1 : 1)) ** (1 / 2.2)); return toLight(g); });
+    const r = add({ t, v }); if (r) out.push(r);
+  }
+  return out;
+}
+test('진짜 등이 꺼지면 몇 배 어두워졌는지 알아챈다. 실제보다 크게 말하지 않는다', () => {
+  for (const tau of [120, 250, 500]) {
+    const [a, b, c, more] = film({ tau, plan: [[0, 1], [3000, 1 / 7], [6000, 1 / 14], [9000, 1]] });
+    assert.ok(a > 4.5 && a < 7.3, `7배를 ${a}배로 읽음`); assert.ok(b > 1.6 && b < 2.2, `2배를 ${b}배로 읽음`); assert.equal(c, Infinity); assert.equal(more, undefined);
+    const [d, e] = film({ tau, shake: 1, plan: [[0, 1], [3000, 1 / 7]] }); assert.ok(d > 4.5 && d < 7.3, `손에 들고 7배를 ${d}배로 읽음`); assert.equal(e, undefined);
+  }
+});
+test('등을 끄지 않았으면 알아챘다고 하지 않는다', () => {
+  assert.deepEqual(film({ tau: 250, shake: 3, plan: [[0, 1]] }), []); // 손이 떨릴 때
+  assert.deepEqual(film({ tau: 250, hide: 0.6, plan: [[0, 1]], end: 3300 }), []); // 누가 벽을 반 넘게 가릴 때
+});

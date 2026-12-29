@@ -2,12 +2,14 @@ import { READ, CINEMA, CITIES, EXPERT, LUX, M2, PLACES, HEAD, BETTER, times, num
 import { address, cloudAt, read, sky, word, KEEP_MS } from './lib/sky.mjs';
 import { NOTICE, SLOW_MS, STALE_DAYS, picture } from './lib/notice.mjs';
 import { ask } from './wall.js';
+import { ask as myroom } from './myroom.js';
+let pic = null;
 const $ = (i) => document.getElementById(i), stage = $('stage'), cv = $('c'), still = matchMedia('(prefers-reduced-motion: reduce)'), data = document.body.dataset;
 const PROJ = { name: data.name, lumen: +data.lumen };
 // bright: 'AI 말대로 3,000루멘으로 바꾼다'를 누른 상태. 불은 켜 둔 채다
 const ALL = LUX.ceil + LUX.lamp + LUX.rest, on = { ceil: true, lamp: true, bright: false }, now = { ceil: LUX.ceil, lamp: LUX.lamp, lumen: PROJ.lumen, ex: 0 };
 const lumen = () => (on.bright ? EXPERT : PROJ.lumen);
-let own = null, clouds = null, city = '서울'; // own: 우리 집에서 재거나 고른 벽 밝기(럭스)
+let fell = 0, own = null, clouds = null, city = '서울'; // own: 우리 집에서 재거나 고른 벽 밝기(럭스). fell: 진짜 등을 꺼서 몇 배 어두워졌나
 try { const c = localStorage.getItem('city'); if (c in CITIES) city = c; } catch { /* 저장을 막은 브라우저 */ }
 
 const FS = `precision highp float;
@@ -120,12 +122,13 @@ function tell() {
   // 거실등을 끄면, 불을 켠 채 3,000루멘으로 바꾼 벽과 견준다
   const lamp = own === null && !on.ceil && on.lamp, rival = PROJ.lumen < EXPERT ? '3,000루멘에 거실등이면' : '거실등까지 켜면', film80 = `영화 기준은 ${CINEMA}배`;
   $('head').textContent = lamp && level(x) === 1 && x > times(EXPERT, ALL) ? BETTER : HEAD[level(x)];
-  $('sub').textContent = dark ? `방 빛만 셈하면 어림 ${num(x)}배, ${film80}${LATE ? '' : '\n이 밝기로는 다 꺼도 모자란다'}`
+  $('sub').textContent = fell ? `진짜 등을 끄니 적어도 ${num(fell)}배 어두워졌다\n${PROJ.lumen.toLocaleString('ko-KR')}루멘이 등을 켠 ${(Math.round(PROJ.lumen * fell / 100) * 100).toLocaleString('ko-KR')}루멘과 같다`
+    : dark ? `방 빛만 셈하면 어림 ${num(x)}배, ${film80}${LATE ? '' : '\n이 밝기로는 다 꺼도 모자란다'}`
     : lamp ? `어림 ${num(x)}배. ${rival} ${num(times(Math.max(EXPERT, PROJ.lumen), ALL))}배\n${film80}` : `흰 곳이 검은 곳의 어림 ${num(x)}배${on.bright || own !== null ? `\n${film80}` : ''}`;
   $('which').textContent = on.bright ? '3,000루멘짜리로 바꾼 벽' : data.title; $('ai').hidden = !on.bright; $('from').hidden = on.bright;
-  $('lx').textContent = own === null ? `벽을 ${lx(lux)}럭스로 잡은 어림` : `우리 집 벽 ${lx(own)}럭스쯤`;
-  $('swap').hidden = !(on.ceil && own === null) || PROJ.lumen >= EXPERT; $('swap').textContent = on.bright ? `${PROJ.lumen.toLocaleString('ko-KR')}루멘으로 되돌린다` : '3,000루멘으로 바꾼다';
-  $('go').textContent = own !== null ? (level(x) < 2 ? '하나 더 끄고 다시 잰다' : '다시 잰다') : on.ceil ? '거실등을 끈다' : on.lamp ? '스탠드도 끈다' : '내 벽에서 잰다';
+  $('lx').textContent = fell ? `등을 켠 벽을 ${lx(lux * fell)}럭스로 놓고 셈한 어림` : own === null ? `벽을 ${lx(lux)}럭스로 잡은 어림` : `우리 집 벽 ${lx(own)}럭스쯤`;
+  $('swap').hidden = !(on.ceil && own === null) || PROJ.lumen >= EXPERT; $('swap').textContent = on.bright ? `${PROJ.lumen.toLocaleString('ko-KR')}루멘이면` : '3,000루멘이면';
+  $('real').hidden = !(on.ceil && own === null); $('go').textContent = fell ? '벽을 다시 비춘다' : own !== null ? (level(x) < 2 ? '하나 더 끄고 다시 잰다' : '다시 잰다') : on.ceil ? '거실등을 끈다' : on.lamp ? '스탠드도 끈다' : '내 벽에서 잰다';
   $('cal').hidden = !end || !LATE; $('back').hidden = own === null && on.ceil; $('back').textContent = own !== null ? '처음 거실로' : '불을 다시 켠다'; $('say').classList.toggle('end', dark && LATE); $('more').hidden = !end;
   $('bar').classList.toggle('desk', end && !navigator.maxTouchPoints && innerWidth > 700); // 컴퓨터로는 벽을 못 재니 달력을 앞세운다
   $('lamp').hidden = own !== null; $('lamp').setAttribute('aria-pressed', on.lamp);
@@ -135,10 +138,14 @@ const step = () => (on.ceil ? 0 : on.lamp ? 1 : 2);
 const flip = (f) => { f(); tell(); if (own === null && wall.step !== step()) hang(step()); if (still.matches || !gl) requestAnimationFrame(draw); };
 // 한 번 잰 벽은 이 기기에만 남긴다. 다시 열거나 다른 프로젝터를 보면 그 벽에서 시작한다
 const keep = (lux) => { try { if (lux === null) localStorage.removeItem('wall'); else localStorage.setItem('wall', lux); } catch { /* 저장을 막은 브라우저 */ } };
-const set = (lux) => { flip(() => { own = lux; on.bright = false; }); keep(lux); hang(0); stage.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); };
-$('go').onclick = () => { if (own !== null || (!on.ceil && !on.lamp)) return ask(set); flip(() => { if (on.ceil) { on.ceil = false; on.bright = false; } else on.lamp = false; }); };
+const set = (lux) => { flip(() => { own = lux; fell = 0; on.bright = false; }); keep(lux); hang(0); stage.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); };
+// 진짜 등이 꺼지면 켜져 있던 벽에서 그 배수만큼 어둡게 한다. 켜 둔 벽은 잰 적이 있으면 그 값, 없으면 잡은 값이다
+const lights = () => (fell ? own * fell : own ?? ALL), hangHere = () => { if (pic) myroom({ lumen: PROJ.lumen, name: PROJ.name, lux: lights(), img: pic }, off); };
+const off = (r) => { flip(() => { own = lights() / r; fell = r; on.bright = false; }); hang(0); stage.scrollIntoView(); };
+$('real').onclick = hangHere;
+$('go').onclick = () => { if (fell) return hangHere(); if (own !== null || (!on.ceil && !on.lamp)) return ask(set); flip(() => { if (on.ceil) { on.ceil = false; on.bright = false; } else on.lamp = false; }); };
 $('swap').onclick = () => flip(() => { on.bright = !on.bright; });
-$('back').onclick = () => { if (own !== null) keep(null); flip(() => { own = null; on.ceil = on.lamp = true; on.bright = false; }); hang(0); };
+$('back').onclick = () => { if (own !== null) keep(null); flip(() => { own = null; fell = 0; on.ceil = on.lamp = true; on.bright = false; }); hang(0); };
 $('lamp').onclick = () => flip(() => { on.lamp = !on.lamp; });
 document.querySelector('[data-measure]').onclick = () => ask(set);
 for (const b of document.querySelectorAll('#pick button')) b.onclick = () => set(+b.dataset.lux);
@@ -216,7 +223,7 @@ function show(key, again) {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = '그림 다시 받기'; b.onclick = again; $('note').append(' ', b);
 }
 async function open() {
-  const img = await picture(`${data.up}forest.webp`, show, open); if (!img) return;
+  const img = await picture(`${data.up}forest.webp`, show, open); if (!img) return; pic = img;
   layout(); try { start(img); } catch { gl = null; }
   if (!gl) { $('flat').src = img.src; $('flat').hidden = false; show('flat'); }
   tiles(img); requestAnimationFrame(draw);
