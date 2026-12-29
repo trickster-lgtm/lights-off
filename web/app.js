@@ -97,7 +97,7 @@ function tonight() {
     const t = evening(i), k = new Date(t + 9 * 3600e3), q = cloudAt(clouds, t), e = early(i), [a, b, s] = li.children;
     a.textContent = `${i ? `${k.getUTCDate()}일 ${'일월화수목금토'[k.getUTCDay()]}` : '오늘'}`; b.textContent = hm(t); s.textContent = q === null ? '맑은 날이면' : `${word(q)}${e > 0 ? `, ${e}분 빠름` : ''}`;
   });
-  $('sky-t').textContent = state ? NOTICE[state] : '그 도시의 구름 예보로 셈했다. 구름이 짙을수록 이르다. 날마다 달라진다.';
+  $('sky-t').textContent = state ? NOTICE[state] : !clouds ? '맑은 날로 셈한 시각이다. 그 도시의 구름 예보를 받고 있다.' : '그 도시의 구름 예보로 셈했다. 구름이 짙을수록 이르다. 날마다 달라진다.';
   const h = $('tonight').offsetHeight; if (h !== lines) { lines = h; layout(); if (still.matches || !gl) requestAnimationFrame(draw); } // 글이 두 줄이 되면 벽 그림을 내린다
 }
 // 구름 예보. 세 시간 안에 받은 것이 있으면 그것을 쓴다. 늦거나 못 받으면 맑은 날로 셈하고 그렇다고 적는다
