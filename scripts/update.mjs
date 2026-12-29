@@ -1,4 +1,4 @@
-// 새 측정 주가 끝났으면 그 주의 답을 받아 센다. 답 원문은 남기지 않고 센 수만 data/weeks에 둔다.
+// 새 측정 주가 끝났으면 그 주의 답을 받아 센다. 답 원문은 남기지 않고 센 수와 밝기를 말한 구절만 data/weeks에 둔다.
 //   GENRANK_API_KEY=... npm run update   만드는 사람의 컴퓨터에서 돌리고, 늘어난 data/weeks 파일만 저장소에 올린다
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';

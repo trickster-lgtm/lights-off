@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { PLACES, READ, CINEMA, HEAD, level, times, worth, when, darkNow, hm, CITIES } from '../lib/room.mjs';
-import { QUESTIONS, countWeek, only, total } from '../lib/count.mjs';
+import { QUESTIONS, countWeek, need, only, swing, total } from '../lib/count.mjs';
 import { outdoorLux } from '../lib/dusk.mjs';
 import { cloudAt, read, sky, through } from '../lib/sky.mjs';
 import { edgeRatio, lit, roomLux } from '../lib/light.mjs';
@@ -42,3 +42,8 @@ test('구름이 짙을수록 이르고, 구름이 없으면 맑은 날과 같다
 });
 test('저녁부터 새벽까지는 지금 바로, 낮에는 아니다', () => { for (const [t, want] of [['14:00', false], ['19:00', true], ['23:59', true], ['04:00', true], ['09:00', false]]) assert.equal(darkNow(600, Date.parse(`2026-12-29T${t}:00+09:00`)), want, t); assert.equal(darkNow(120, Date.parse('2026-12-29T23:00:00+09:00')), false); });
 test('첫 HTML 맨 위에 그날의 시각과 도시, 이레치가 들어 있다', () => { const top = html.slice(0, html.indexOf('id="say"')); assert.match(top, /id="city"[\s\S]+12월 28일 1\d시( \d+분)?부터/); assert.equal(html.match(/<small>맑은 날<\/small>/g).length, 7); assert.ok(html.includes('https://open-meteo.com/')); });
+test('낮에 필요하다고 말한 밝기만 센다', () => {
+  assert.deepEqual(need('- 밝기: 낮에 보려면 최소 300~500안시 이상, 암막이면 100안시.'), { lo: 300, hi: 500, say: '낮에 보려면 최소 300~500안시 이상' }); assert.equal(need('대낮에 보려면 최소 3,000안시 이상이 필요하며').lo, 3000); assert.equal(need('* 1,000 안시 이상: 은은한 조명이 있거나 낮에도 어느 정도 관람 가능.').lo, 1000);
+  for (const t of ['낮에도 쓰려면 AVUE Q7 이상', '4,000안시 루멘의 압도적인 밝기로 낮 시간에도 선명함', '낮에 보기 어렵기 때문에, 최소 300~500 안시루멘 이상', '밝기가 낮은 300안시 이상', '밤에는 300안시 이상']) assert.equal(need(t), null, t);
+});
+test('한 주 사이에 바꿔 말한 두 답은 질문도 AI도 같고, 둘 다 커튼을 말하지 않는다', () => { const [a, b] = swing(D.sum.day); assert.equal(a.q, b.q); assert.equal(a.m, b.m); assert.equal(Date.parse(b.week) - Date.parse(a.week), 7 * 86400e3); assert.ok(!/커튼/.test(a.say + b.say)); for (const d of [a, b]) assert.ok(html.includes(d.say)); assert.equal(swing([]), null); });

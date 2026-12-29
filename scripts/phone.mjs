@@ -25,7 +25,7 @@ try {
       if (r.over > 0 || r.out.length || r.hit.length || r.low.length) bad.push(`${no ? '날씨 없이 ' : ''}${w}x${h} ${step}: ${JSON.stringify(r)}`);
       if (process.env.SHOTS && !no && w === 390) await writeFile(`docs/phone-${step + 1}.jpg`, await c.shot({ format: 'jpeg', quality: 82 }));
     }
-    if (process.env.SHOTS && !no && w === 390) for (const [n, q, d] of [[4, '#places', 0], [5, '#week', 190], [6, '#wall', 20]]) { await c.evaluate(`scrollTo(0,document.querySelector('${q}').getBoundingClientRect().top+scrollY-${d})`); await wait(300); await writeFile(`docs/phone-${n}.jpg`, await c.shot({ format: 'jpeg', quality: 82 })); }
+    if (process.env.SHOTS && !no && w === 390) for (const [n, q, d] of [[4, '#places', 0], [5, '#week', 190], [6, '#wall', 20], [7, '#said', 0]]) { await c.evaluate(`scrollTo(0,document.querySelector('${q}').getBoundingClientRect().top+scrollY-${d})`); await wait(300); await writeFile(`docs/phone-${n}.jpg`, await c.shot({ format: 'jpeg', quality: 82 })); }
   }
 } finally { await c.close(); s.close(); }
 assert.deepEqual(bad, []); console.log('여섯 크기, 등의 세 상태, 날씨를 받았을 때와 못 받았을 때: 가로 넘침 0, 누르는 칸 44px 이상, 글 겹침 없음');

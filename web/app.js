@@ -87,6 +87,7 @@ const early = (d) => Math.round((when(PROJ.lumen, Date.now() + d * DAY, city) - 
 // 첫 화면의 오늘 시각과 아래 이레치. 도시나 날씨가 바뀔 때, 그리고 1분마다 다시 쓴다
 let state = null, asked = 0, from = '', lines = 0;
 function tonight() {
+  if ($('low-at')) { $('low-at').textContent = `${hm(when(+$('low-at').dataset.min, Date.now(), city, sky(clouds)))}부터`; $('low-c').textContent = city; }
   if (!LATE) return; const now = Date.now(), dark = darkNow(PROJ.lumen, now, city, sky(clouds)), n = next(), d = n.day === '오늘' ? 0 : 1, m = early(d), c = cloudAt(clouds, n.t);
   const cloud = c === null ? '' : m > 0 ? ` 구름이 있어 맑은 날보다 ${m}분 이르다.` : c < 30 ? ' 맑은 저녁이다.' : ' 옅은 구름이라 맑은 날과 같다.';
   $('at').textContent = dark ? '지금 바로' : `${n.day} ${hm(n.t)}부터`; $('city').value = city;
@@ -153,7 +154,7 @@ function place() {
   for (const b of document.querySelectorAll('#cities button')) b.setAttribute('aria-pressed', b.dataset.c === city);
   if (!LATE) return; $('city-t').textContent = city; const y = new Date(Date.now() + 9 * 3600e3).getUTCFullYear(); document.querySelectorAll('#months b').forEach((b, m) => { b.textContent = hm(when(PROJ.lumen, Date.UTC(y, m, 15, 3), city)); });
 }
-const move = (c) => { city = c; try { localStorage.setItem('city', c); } catch { /* 저장을 막은 브라우저 */ } place(); weather(); tell(); };
+const move = (c) => { city = c; try { localStorage.setItem('city', c); } catch { /* 저장을 막은 브라우저 */ } place(); weather(); tonight(); tell(); };
 if (LATE) { $('cities').onclick = (e) => { const c = e.target.dataset?.c; if (c) move(c); }; $('city').onchange = () => move($('city').value); }
 // 우리 집 프로젝터. 이 기기에만 남기고, 다음에 첫 주소를 열면 이 기계의 오늘 시각부터 보인다
 const saved = () => { try { return localStorage.getItem('mine') === data.id; } catch { return false; } };
@@ -161,32 +162,45 @@ const mine = () => { $('mine').hidden = false; $('mine').textContent = saved() ?
 $('mine').onclick = () => { try { if (saved()) localStorage.removeItem('mine'); else localStorage.setItem('mine', data.id); } catch { $('note').textContent = '이 브라우저는 저장을 막아 두었다.'; } mine(); };
 
 // 한 벽에 다 걸기. 벽도 그림도 눈 밝기 하나로 그려서, 불을 끄면 한꺼번에 살아난다
-const wall = { step: 0, lux: LUX.ceil + LUX.lamp + LUX.rest, ex: 0, busy: false, last: 0 }, hung = [...document.querySelectorAll('#hang a')].map((a) => ({ w: +a.dataset.l / M2, l: +a.dataset.l, g: a.firstElementChild.getContext('2d') })), TINT = [1.03, 0.985, 0.9], NIGHT = [0.8, 0.92, 1.2], POW = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
-let film = null;
-const steps = () => (own === null ? [[PLACES[0].name, ALL, '거실등을 끈다'], [PLACES[2].name, PLACES[2].lux, '스탠드도 끈다'], [PLACES[3].name, LUX.rest, '불을 다시 켠다']] : [[`우리 집 벽, ${lx(own)}럭스쯤`, own, '다 끈다'], [PLACES[3].name, LUX.rest, '우리 집 벽으로']]);
+const wall = { step: 0 }, TINT = [1.03, 0.985, 0.9], NIGHT = [0.8, 0.92, 1.2], POW = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
+const film = {}; // 그림을 칸 너비마다 하나씩 줄여 둔다
 // 가운데쯤 밝기의 기계에 눈을 맞춘다
-const mid = hung.map((h) => h.w).sort((a, b) => a - b)[Math.floor(hung.length / 2)];
+function band(el, hung, lux) {
+  const s = { lux, to: lux, ex: 0, busy: false, last: 0 }, mid = hung.map((h) => h.w).sort((a, b) => a - b)[Math.floor(hung.length / 2)];
+  function glow(ms) {
+    const dt = Math.min(0.05, s.last ? (ms - s.last) / 1000 : 0), jump = still.matches || !s.ex || away(el); s.last = ms;
+    s.lux = jump ? s.to : s.to + (s.lux - s.to) * Math.exp(-dt / 0.045); const want = expo(s.lux, mid); s.ex = jump ? want : want + (s.ex - want) * Math.exp(-dt / 0.5);
+    const e = Math.exp(s.ex) * 0.79, blue = Math.max(0, 1 - s.lux / 8), tint = TINT.map((t, c) => t + (NIGHT[c] - t) * blue), bare = tint.map((t) => Math.round(tone(s.lux * t * e)));
+    el.style.setProperty('--wall', `rgb(${bare})`); el.classList.toggle('night', tone(s.to * Math.exp(expo(s.to, mid)) * 0.79 * TINT[1]) < 125); // 글씨 색은 눈이 다 맞은 뒤의 벽으로 정한다
+    for (const h of hung) {
+      const f = film[h.g.canvas.width]; if (!f) continue; const o = (h.o ??= h.g.createImageData(f.width, f.height)), d = o.data, p = f.data, T = tint.map((t) => Uint8ClampedArray.from(POW, (q) => tone((s.lux * t + q * h.w) * e)));
+      for (let i = 0; i < p.length; i += 4) { d[i] = T[0][p[i]]; d[i + 1] = T[1][p[i + 1]]; d[i + 2] = T[2][p[i + 2]]; d[i + 3] = 255; }
+      h.g.putImageData(o, 0, 0);
+    }
+    if (!jump && (Math.abs(s.ex - want) > 0.004 || Math.abs(s.lux - s.to) > 0.01 * s.to)) requestAnimationFrame(glow); else s.busy = false;
+  }
+  return (to = s.to) => { s.to = to; if (!s.busy) { s.busy = true; s.last = 0; requestAnimationFrame(glow); } };
+}
+const canvases = (q) => [...document.querySelectorAll(q)].map((c) => { const l = +(c.dataset.l ?? c.parentElement.dataset.l); return { w: l / M2, l, g: c.getContext('2d') }; });
+const hung = canvases('#hang canvas'), lit = band($('places'), hung, ALL);
+const steps = () => (own === null ? [[PLACES[0].name, ALL, '거실등을 끈다'], [PLACES[2].name, PLACES[2].lux, '스탠드도 끈다'], [PLACES[3].name, LUX.rest, '불을 다시 켠다']] : [[`우리 집 벽, ${lx(own)}럭스쯤`, own, '다 끈다'], [PLACES[3].name, LUX.rest, '우리 집 벽으로']]);
 const tone = (v) => 255 * Math.min(1, (v * (1 + v / 9)) / (1 + v) * 1.28) ** (1 / 2.2);
 function hang(step) {
   wall.step = step; const [name, lux, label] = steps()[step], n = hung.filter((h) => times(h.l, lux) >= READ).length;
   $('hang-t').textContent = `${name}. ${lx(lux)}럭스로 ${own !== null && !step ? '잰 벽' : '잡은 어림'}`; $('hang-n').textContent = n === hung.length ? `${n}대 모두` : `${hung.length}대 가운데 ${n}대`; $('hang-c').textContent = `영화 기준 ${CINEMA}배를 넘는 것은 ${hung.filter((h) => times(h.l, lux) >= CINEMA).length}대`; $('all').textContent = label;
-  if (!wall.busy) { wall.busy = true; wall.last = 0; requestAnimationFrame(glow); }
+  lit(lux);
 }
-function glow(ms) {
-  const to = steps()[wall.step][1], dt = Math.min(0.05, wall.last ? (ms - wall.last) / 1000 : 0), jump = still.matches || !wall.ex || away($('places')); wall.last = ms;
-  wall.lux = jump ? to : to + (wall.lux - to) * Math.exp(-dt / 0.045); const want = expo(wall.lux, mid); wall.ex = jump ? want : want + (wall.ex - want) * Math.exp(-dt / 0.5);
-  const e = Math.exp(wall.ex) * 0.79, blue = Math.max(0, 1 - wall.lux / 8), tint = TINT.map((t, c) => t + (NIGHT[c] - t) * blue), bare = tint.map((t) => Math.round(tone(wall.lux * t * e)));
-  $('places').style.setProperty('--wall', `rgb(${bare})`); $('places').classList.toggle('night', tone(to * Math.exp(expo(to, mid)) * 0.79 * TINT[1]) < 125); // 글씨 색은 눈이 다 맞은 뒤의 벽으로 정한다
-  if (film) for (const h of hung) {
-    const o = (h.o ??= h.g.createImageData(film.width, film.height)), d = o.data, s = film.data, T = tint.map((t) => Uint8ClampedArray.from(POW, (p) => tone((wall.lux * t + p * h.w) * e)));
-    for (let i = 0; i < s.length; i += 4) { d[i] = T[0][s[i]]; d[i + 1] = T[1][s[i + 1]]; d[i + 2] = T[2][s[i + 2]]; d[i + 3] = 255; }
-    h.g.putImageData(o, 0, 0);
-  }
-  if (!jump && (Math.abs(wall.ex - want) > 0.004 || Math.abs(wall.lux - to) > 0.01 * to)) requestAnimationFrame(glow); else wall.busy = false;
-}
+// AI가 낮에 필요하다고 말한 밝기를 건 벽. 단추 하나로 한낮과 다 끈 밤을 오간다
+const NOON_WALL = PLACES[1].lux, talk = $('said') ? band($('said'), canvases('#said canvas'), NOON_WALL) : null;
+if (talk) $('dusk').onclick = () => {
+  const night = $('dusk').getAttribute('aria-pressed') !== 'true', lux = night ? LUX.rest : NOON_WALL; talk(lux);
+  $('dusk').setAttribute('aria-pressed', night); $('dusk').textContent = night ? '한낮으로 되돌린다' : '밤에 등을 다 끈다';
+  for (const b of document.querySelectorAll('#said b[data-l]')) b.textContent = HEAD[level(times(+b.dataset.l, lux))]; for (const b of document.querySelectorAll('#said [data-x]')) b.textContent = `어림 ${num(times(+b.dataset.x, lux))}배`;
+};
 $('all').onclick = () => (own !== null ? hang((wall.step + 1) % 2) : flip(() => { if (on.ceil) on.ceil = on.bright = false; else if (on.lamp) on.lamp = false; else on.ceil = on.lamp = true; }));
 function tiles(img) {
-  const t = document.createElement('canvas'); t.width = 224; t.height = 126; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 224, 126); film = g.getImageData(0, 0, 224, 126); hang(wall.step);
+  for (const w of [224, 480]) { const t = document.createElement('canvas'), h = w * 9 / 16; t.width = w; t.height = h; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h); film[w] = g.getImageData(0, 0, w, h); }
+  hang(wall.step); talk?.();
 }
 function start(img) {
   gl = cv.getContext('webgl', { alpha: false, antialias: false }); if (!gl) return;
