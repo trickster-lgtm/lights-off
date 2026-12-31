@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, readdir } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
 import { PLACES, READ, CINEMA, HEAD, level, times, worth, when, darkNow, hm, CITIES } from '../lib/room.mjs';
 import { QUESTIONS, countWeek, need, only, swing, total } from '../lib/count.mjs';
 import { outdoorLux } from '../lib/dusk.mjs';
@@ -11,7 +14,7 @@ import { page, passing, columns } from '../lib/page.mjs';
 
 const projectors = JSON.parse(await readFile('data/projectors.json', 'utf8'));
 const weeks = await Promise.all((await readdir('data/weeks')).sort().map(async (f) => JSON.parse(await readFile(`data/weeks/${f}`, 'utf8'))));
-const D = { projectors, sum: total(weeks) }, html = page(D, 'cube26', { site: 'https://example.com', version: 'x', now: Date.parse('2026-12-28T12:00:00+09:00') });
+const D = { projectors, sum: total(weeks), state: { at: '2027-01-01', why: null } }, html = page(D, 'cube26', { site: 'https://example.com', version: 'x', now: Date.parse('2026-12-28T12:00:00+09:00') });
 
 test('600루멘에 스탠드만 켠 벽이 3,000루멘에 거실등을 켠 벽보다 또렷하다', () => assert.ok(times(600, PLACES[2].lux) > times(3000, PLACES[0].lux)));
 test('스탠드를 끈 것과 같은 루멘짜리는 정말 같은 배수를 낸다', () => {
@@ -69,4 +72,13 @@ test('진짜 등이 꺼지면 몇 배 어두워졌는지 알아챈다. 실제보
 test('등을 끄지 않았으면 알아챘다고 하지 않는다', () => {
   assert.deepEqual(film({ tau: 250, shake: 3, plan: [[0, 1]] }), []); // 손이 떨릴 때
   assert.deepEqual(film({ tau: 250, hide: 0.6, plan: [[0, 1]], end: 3300 }), []); // 누가 벽을 반 넘게 가릴 때
+});
+test('새 주를 못 받으면 그 날짜와 까닭이 화면에 남고 앞선 주는 그대로다', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'lights-')); await cp('data', path.join(dir, 'data'), { recursive: true });
+  const run = spawnSync(process.execPath, [path.resolve('scripts/update.mjs')], { cwd: dir, encoding: 'utf8', env: { ...process.env, GENRANK_API_KEY: 'grk_test', GENRANK_BASE: 'http://127.0.0.1:9' } });
+  assert.notEqual(run.status, 0);
+  const state = JSON.parse(await readFile(path.join(dir, 'data/state.json'), 'utf8')); assert.equal(state.why, 'down');
+  assert.deepEqual(await readdir(path.join(dir, 'data/weeks')), await readdir('data/weeks'));
+  const shown = page({ ...D, state }, 'cube26', { site: 'https://example.com', version: 'x', now: Date.now() });
+  assert.match(shown, /GenRank\.com에서 응답을 못 받아서 새 측정 주를 더하지 못했다/);
 });

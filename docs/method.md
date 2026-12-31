@@ -11,3 +11,33 @@
 - 벽 재기: 폰 화면을 켠 순간과 끈 순간의 벽 밝기 비만 씁니다. 벽 색과 카메라 노출이 약분됩니다. 폰 화면을 550니트로 잡아서 폰에 따라 두 배쯤 틀릴 수 있습니다. 가짜 카메라 영상으로만 시험했고 진짜 폰에서는 아직 재 보지 않았습니다. 잰 값은 그 기기에만 남고, 다시 열면 우리 집 벽에서 시작합니다.
 - 배수는 방 빛만 셈한 값입니다. 기계가 내는 검은빛과 벽에서 되비치는 빛은 넣지 않아, 다 끈 방의 실제 배수는 이보다 낮습니다.
 
+## 자료 자리마다 잇는 곳
+
+| 화면 자리 | 링크가 가는 곳 |
+|---|---|
+| 첫 화면 프로젝터 이름 아래 "AI 답 몇 개에 나옴" | 그 이름이 가장 많이 나온 질문 |
+| 낮 벽의 두 답, 펼친 21개 | 한 줄마다 그 말이 나온 질문 |
+| 25대를 건 벽, 어둡게 보라고 한 답의 수 | 센 질문 넷(질문 쪽에서는 그 질문) |
+| 25대 표 | 프로젝터마다 그 이름이 가장 많이 나온 질문 |
+
+## 폰에서 잰 자리
+
+| 위에서부터(px) | 390×844 | 360×640 | 320×568 |
+|---|---|---|---|
+| 오늘 시각 | 49 | 50 | 51 |
+| 큰 글씨 | 149 | 171 | 166 |
+| 벽 그림 | 244 | 266 | 251 |
+| 프로젝터 이름 | 454 | 459 | 421 |
+| 단추 | 764 | 560 | 488 |
+
+## 엮은 자료
+
+| 자료 | 쓰는 곳 |
+|---|---|
+| GenRank.com AI 답 9주치 256개 | 어떤 프로젝터를 걸지, AI가 무엇을 말하지 않았는지 |
+| LG, 벤큐, 뷰소닉, 엡손 제품 쪽 | 14대의 공식 밝기. AI 도구로 한 쪽씩 열어 확인함. 주소는 [data/projectors.json](../data/projectors.json) |
+| AI 답에 적힌 밝기 | 제조사 쪽에서 못 찾은 11대. 화면에 "AI가 적음"이라고 표시 |
+| [W3C 대비 안내](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html) | ISO 9241-3이 권한 글자 대비 최소 3배 |
+| [스크린 회사 Goo Systems의 글](https://www.goosystemscanada.com/blogs/persistence_of_vision/15676469-real-contrast-ratio-vs-projector-specification-contrast-ratio), [Insight Media 기사](https://www.insightmedia.info/infocomm-issues-draft-standard-for-contrast-on-direct-view-displays-but-is-it-right/) | ANSI/INFOCOMM 3M-2011이 움직이는 영상에 정한 최소 80배. 표준 원문은 못 보고 두 글로 확인함 |
+| [Open-Meteo](https://open-meteo.com/) 구름 예보, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko) | 오늘과 이번 주 시각. 브라우저가 고른 도시의 좌표만 보내 키 없이 받고 세 시간 동안 다시 받지 않음 |
+| [산게쓰 커튼 안내](https://www.sangetsu.co.jp/style/curtain_choose04.html) | 암막 3급이 막는 빛 99.40% |
