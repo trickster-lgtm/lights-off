@@ -41,3 +41,9 @@
 | [스크린 회사 Goo Systems의 글](https://www.goosystemscanada.com/blogs/persistence_of_vision/15676469-real-contrast-ratio-vs-projector-specification-contrast-ratio), [Insight Media 기사](https://www.insightmedia.info/infocomm-issues-draft-standard-for-contrast-on-direct-view-displays-but-is-it-right/) | ANSI/INFOCOMM 3M-2011이 움직이는 영상에 정한 최소 80배. 표준 원문은 못 보고 두 글로 확인함 |
 | [Open-Meteo](https://open-meteo.com/) 구름 예보, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko) | 오늘과 이번 주 시각. 브라우저가 고른 도시의 좌표만 보내 키 없이 받고 세 시간 동안 다시 받지 않음 |
 | [산게쓰 커튼 안내](https://www.sangetsu.co.jp/style/curtain_choose04.html) | 암막 3급이 막는 빛 99.40% |
+
+## 불을 꺼야 읽히는 초대장
+
+글씨의 빛은 `1.05 - 1`에 등을 켠 벽의 빛(110럭스)을 곱한 만큼입니다. 그래서 어느 프로젝터를 골라도 거실등을 켠 벽에서는 글씨가 벽보다 1.05배 밝고, 스탠드만 켠 벽에서는 1.35배, 다 끈 벽에서는 7배입니다. 다 끄면 화면에서 글씨를 세 배 더 밝힙니다. 카메라로 볼 때는 [lib/switch.mjs](../lib/switch.mjs)가 등이 꺼진 것을 알아챈 뒤에 밝힙니다. 등이 꺼졌다고 보려면 견줄 수 있는 칸 열에 여덟이 함께 어두워지고, 그 비가 1.5배를 넘어야 합니다.
+
+주소의 `#` 뒤에 프로젝터, 도시, 시각(분), 제목(24자까지)이 들어갑니다. 브라우저는 이 부분을 서버로 보내지 않습니다. 제목은 글자로만 그리고, 없는 프로젝터나 도시, 시각이면 열지 않습니다.

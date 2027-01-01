@@ -4,12 +4,13 @@ import { cp, mkdtemp, readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { PLACES, READ, CINEMA, HEAD, level, times, worth, when, darkNow, hm, CITIES } from '../lib/room.mjs';
+import { ALL, LUX, PLACES, READ, CINEMA, HEAD, level, times, worth, when, darkNow, hm, CITIES } from '../lib/room.mjs';
 import { QUESTIONS, countWeek, need, only, swing, total } from '../lib/count.mjs';
 import { outdoorLux } from '../lib/dusk.mjs';
 import { cloudAt, read, sky, through } from '../lib/sky.mjs';
 import { edgeRatio, lit, roomLux, toLight } from '../lib/light.mjs';
 import { watch } from '../lib/switch.mjs';
+import { LONG, clear, lines, pack, unpack } from '../lib/letter.mjs';
 import { page, passing, columns } from '../lib/page.mjs';
 
 const projectors = JSON.parse(await readFile('data/projectors.json', 'utf8'));
@@ -81,4 +82,12 @@ test('새 주를 못 받으면 그 날짜와 까닭이 화면에 남고 앞선 �
   assert.deepEqual(await readdir(path.join(dir, 'data/weeks')), await readdir('data/weeks'));
   const shown = page({ ...D, state }, 'cube26', { site: 'https://example.com', version: 'x', now: Date.now() });
   assert.match(shown, /GenRank\.com에서 응답을 못 받아서 새 측정 주를 더하지 못했다/);
+});
+
+test('초대장: 등을 켠 벽에서는 모든 기계로 안 읽히고, 다 끄면 모두 읽힌다', () => { for (const p of Object.values(projectors)) { assert.ok(clear(p.lumen, ALL) < 1.06, p.name); assert.ok(clear(p.lumen, PLACES[2].lux) < READ, p.name); assert.ok(clear(p.lumen, LUX.rest) > READ * 2, p.name); } });
+test('초대장 주소: 담은 그대로 꺼내고, 잘리거나 바꿔 쓴 주소는 안 연다', () => {
+  const at = Date.parse('2027-01-09T17:50:00+09:00'), one = { id: 'cube26', city: '서울', at, film: '8월의 크리스마스 & <b>#1</b>' }; assert.deepEqual(unpack(`#${pack(one)}`, projectors), one);
+  assert.equal(unpack(`#${pack({ ...one, film: '가'.repeat(99) })}`, projectors).film.length, LONG); assert.equal(unpack(`#${pack({ ...one, film: 'a\u202eb\n c' })}`, projectors).film, 'ab c');
+  for (const bad of ['', '#', '#p=cube26', `#${pack({ ...one, id: 'constructor' })}`, `#${pack({ ...one, city: '런던' })}`, `#${pack({ ...one, at: NaN })}`, `#${pack(one).slice(0, 30)}`]) assert.equal(unpack(bad, projectors), null, bad);
+  assert.deepEqual(lines(one, '큐브').slice(0, 2), ['1월 9일 토요일', '17시 50분부터']);
 });
