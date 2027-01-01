@@ -16,7 +16,7 @@ function place() {
 // 불을 끈 그림에서는 글자 자리로 번지는 빛을 줄여 그린다. 글자를 읽게 하려는 것이고 적힌 숫자와는 상관없다
 const soft = (r) => { const t = Math.min(1, Math.max(0, (r - 0.45) / 0.55)); return t * t * (3 - 2 * t); };
 // 벽에 댄 손가락의 그림자. 마디마다 굵은 선분 하나(cm). 그림자에는 폰 빛만 막히고 방의 불빛은 그대로 남는다
-const HAND = [[-9, 0.6, -2.4, -0.7, 0.8], [-9.5, 2.6, -6.6, 2.1, 1.9], [-9, 0.4, -7.2, -2.4, 0.85], [-24, 9, -10.5, 3, 2.5]], DOWN = [...HAND.slice(0, 3), [-14, 22, -10.3, 3.4, 2.3]]; // 넓은 화면에서는 팔이 글자를 피해 아래로 내려간다
+const HAND = [[-9, 0.6, -2.4, -0.7, 0.8], [-9.5, 2.6, -6.6, 2.1, 1.9], [-9, 0.4, -7.2, -2.4, 0.85], [-24, 9, -10.5, 3, 2.5]], DOWN = [...HAND.slice(0, 3), [-22, 62, -10.3, 3.4, 2.3]]; // 넓은 화면에서는 팔이 글자를 피해 아래로 내려간다
 const away = (x, y, arm) => Math.min(...arm.map(([a, b, c, e, r]) => { const X = c - a, Y = e - b, t = Math.min(1, Math.max(0, ((x - a) * X + (y - b) * Y) / (X * X + Y * Y))); return Math.hypot(x - a - t * X, y - b - t * Y) - r; }));
 function frame(ms) {
   const to = lit ? ALL : LUX.rest, dt = Math.min(0.05, now.last ? (ms - now.last) / 1000 : 0), jump = still.matches || !now.ex; now.last = ms;
