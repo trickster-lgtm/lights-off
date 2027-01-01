@@ -6,12 +6,12 @@ import { openChrome } from './chrome.mjs';
 import { serve } from './serve.mjs';
 import { pack } from '../lib/letter.mjs';
 const SIZES = [[320, 568], [360, 640], [375, 812], [390, 844], [412, 915], [430, 932]], s = await serve('dist'), c = await openChrome(), wait = (t) => new Promise((r) => setTimeout(r, t));
-const LOOK = `(()=>{const on=(e)=>e&&!e.hidden&&getComputedStyle(e).display!=='none',lines=(e)=>{if(e.id==='bar')return [e.getBoundingClientRect()];const g=document.createRange();g.selectNodeContents(e);return [...g.getClientRects()].filter((r)=>r.width>1)};
-const ids=['what','at','why-at','head','sub','back','which','from','lx','swap','mine','more','bar'],box=ids.map((i)=>[i,document.getElementById(i)]).filter(([,e])=>on(e)).flatMap(([i,e])=>lines(e).map((r)=>[i,r]));
+const LOOK = `(()=>{const on=(e)=>e&&!e.hidden&&getComputedStyle(e).display!=='none',lines=(e)=>{if(/bar$|^h-d$/.test(e.id))return [e.getBoundingClientRect()];const g=document.createRange();g.selectNodeContents(e);return [...g.getClientRects()].filter((r)=>r.width>1)};
+const ids=['h-what','h-sub','h-cm','h-lm','h-see','h-d','h-who','h-src','h-ai','h-bar','what','at','why-at','head','sub','back','which','from','lx','swap','mine','more','bar'],box=ids.map((i)=>[i,document.getElementById(i)]).filter(([,e])=>on(e)).flatMap(([i,e])=>lines(e).map((r)=>[i,r]));
 const hit=[];for(const [p,x] of box)for(const [q,y] of box)if(p<q&&Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>8)hit.push(p+'+'+q);
-const low=[...document.querySelectorAll('#stage button,#stage select,.big,#cities button,#pick button')].filter((e)=>on(e)&&e.offsetParent&&!e.closest('#why-at')).filter((e)=>e.getBoundingClientRect().height<43.5).map((e)=>e.id||e.textContent);
+const low=[...document.querySelectorAll('#stage button,#hand button,#hand select,#hand input,.big,#cities button,#pick button')].filter((e)=>on(e)&&e.offsetParent&&!e.closest('#why-at')).filter((e)=>e.getBoundingClientRect().height<43.5).map((e)=>e.id||e.textContent);
 const top=(i)=>Math.round(document.getElementById(i).getBoundingClientRect().top);
-return {over:document.documentElement.scrollWidth-innerWidth,out:box.filter(([,r])=>r.right>innerWidth+1||r.left<0).map(([i])=>i),hit,low,at:top('at'),head:top('head'),wall:Math.round(parseFloat(getComputedStyle(document.getElementById('stage')).getPropertyValue('--y'))),which:top('which'),bar:top('bar')}})()`;
+return {over:document.documentElement.scrollWidth-innerWidth,out:box.filter(([,r])=>r.right>innerWidth+1||r.left<0).map(([i])=>i),hit,low,at:top('at'),what:top('h-what'),cm:top('h-cm'),who:top('h-who'),bar:top('h-bar')}})()`;
 const bad = [];
 try {
   await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -21,11 +21,18 @@ try {
     await c.send('Network.setBlockedURLs', { urls: no ? ['*open-meteo*'] : [] }); if (no) { await c.goto(s.url); await c.evaluate('localStorage.clear()'); }
     await c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true }); await c.goto(s.url); await c.evaluate('scrollTo(0,0)'); await wait(700);
     for (const step of [0, 1, 2]) {
-      if (step) { await c.evaluate('document.getElementById("go").click()'); await wait(200); }
-      const r = await c.evaluate(LOOK); if (!step && !no) console.log(`${w}x${h}: 시각 ${r.at}, 큰 글씨 ${r.head}, 벽 그림 ${r.wall}, 기계 이름 ${r.which}, 단추 ${r.bar}, 가로 넘침 ${r.over}`);
+      if (step) { await c.evaluate('document.getElementById("go").click();document.getElementById("h-go").click()'); await wait(200); }
+      const r = await c.evaluate(LOOK); if (!step && !no) console.log(`${w}x${h}: 한 줄 소개 ${r.what}, 오늘 시각 ${r.at}, 거리 ${r.cm}, 기계 이름 ${r.who}, 단추 ${r.bar}, 가로 넘침 ${r.over}`);
+      if (process.env.SHOTS && !no && w === 390 && step < 2) await writeFile(`docs/hand-${step + 1}.jpg`, await c.shot({ format: 'jpeg', quality: 82 }));
       if (r.over > 0 || r.out.length || r.hit.length || r.low.length) bad.push(`${no ? '날씨 없이 ' : ''}${w}x${h} ${step}: ${JSON.stringify(r)}`);
-      if (process.env.SHOTS && !no && w === 390) await writeFile(`docs/phone-${step + 1}.jpg`, await c.shot({ format: 'jpeg', quality: 82 }));
+      if (process.env.SHOTS && !no && w === 390) { await c.evaluate('document.getElementById("stage").scrollIntoView()'); await wait(300); await writeFile(`docs/phone-${step + 1}.jpg`, await c.shot({ format: 'jpeg', quality: 82 })); await c.evaluate('scrollTo(0,0)'); }
     }
+    // 폰으로 켜기 전 설명과, 끄고 나서 고르는 화면
+    if (!no) for (const [n, act] of [['설명', 'document.getElementById("h-real").click()'], ['고르기', 'document.querySelector("#meas .big").click();document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))'], ['결과', 'document.querySelector("#meas .saw button").click()']]) {
+      await c.evaluate(act); await wait(150); const r = await c.evaluate(`(()=>{const m=document.getElementById('meas');return {over:m.scrollWidth-innerWidth,low:[...m.querySelectorAll('button,a')].filter((e)=>e.getBoundingClientRect().height<43.5).map((e)=>e.textContent)}})()`); if (r.over > 0 || r.low.length) bad.push(`폰으로 켜기 ${n} ${w}x${h}: ${JSON.stringify(r)}`);
+      if (process.env.SHOTS && w === 390 && n !== '고르기') await writeFile(`docs/hand-${n === '설명' ? 3 : 4}.jpg`, await c.shot({ format: 'jpeg', quality: 82 }));
+    }
+    if (!no) await c.evaluate('document.querySelector("#meas .off").click()');
     if (process.env.SHOTS && !no && w === 390) for (const [n, q, d] of [[4, '#places', 0], [5, '#week', 190], [6, '#wall', 20], [7, '#said', 0]]) { await c.evaluate(`scrollTo(0,document.querySelector('${q}').getBoundingClientRect().top+scrollY-${d})`); await wait(300); await writeFile(`docs/phone-${n}.jpg`, await c.shot({ format: 'jpeg', quality: 82 })); }
   }
   // 초대장: 쓰는 쪽과 받은 쪽(다 켬, 스탠드만, 다 끔)

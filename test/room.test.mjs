@@ -8,7 +8,8 @@ import { ALL, LUX, PLACES, READ, CINEMA, HEAD, level, times, worth, when, darkNo
 import { QUESTIONS, countWeek, need, only, swing, total } from '../lib/count.mjs';
 import { outdoorLux } from '../lib/dusk.mjs';
 import { cloudAt, read, sky, through } from '../lib/sky.mjs';
-import { edgeRatio, lit, roomLux, toLight } from '../lib/light.mjs';
+import { PHONE, edgeRatio, lit, roomLux, share, toLight } from '../lib/light.mjs';
+import { SHOW, cm, cmFor, lumenAt, part, phase, ruler } from '../lib/hand.mjs';
 import { watch } from '../lib/switch.mjs';
 import { LONG, clear, lines, pack, unpack } from '../lib/letter.mjs';
 import { page, passing, columns } from '../lib/page.mjs';
@@ -90,4 +91,16 @@ test('초대장 주소: 담은 그대로 꺼내고, 잘리거나 바꿔 쓴 주�
   assert.equal(unpack(`#${pack({ ...one, film: '가'.repeat(99) })}`, projectors).film.length, LONG); assert.equal(unpack(`#${pack({ ...one, film: 'a\u202eb\n c' })}`, projectors).film, 'ab c');
   for (const bad of ['', '#', '#p=cube26', `#${pack({ ...one, id: 'constructor' })}`, `#${pack({ ...one, city: '런던' })}`, `#${pack({ ...one, at: NaN })}`, `#${pack(one).slice(0, 30)}`]) assert.equal(unpack(bad, projectors), null, bad);
   assert.deepEqual(lines(one, '큐브').slice(0, 2), ['1월 9일 토요일', '17시 50분부터']);
+});
+
+test('폰을 벽에 대는 거리: 벽을 재는 셈과 같은 식이고, 밝은 기계일수록 가깝다', () => {
+  for (const dy of [0, 0.05, PHONE.h / 2]) assert.ok(Math.abs(part(0, dy * 100, PHONE.d * 100) / share(PHONE, dy) - 1) < 0.002);
+  const row = Object.values(projectors).sort((a, b) => a.lumen - b.lumen).map((p) => [p.lumen, cmFor(p.lumen)]);
+  for (const [l, d] of row) { assert.ok(Math.abs(lumenAt(d) / l - 1) < 0.001); assert.ok(d >= 1.5, `${l}루멘은 ${d}cm라 못 댄다`); }
+  for (let i = 1; i < row.length; i++) assert.ok(row[i][1] <= row[i - 1][1]);
+  assert.equal(cm(cmFor(600)), '15'); assert.equal(ruler(cmFor(600)), '폰 길이만큼'); assert.equal(ruler(7), '폰 너비만큼');
+});
+test('벽에 켜는 동안 1초에 세 번 넘게 번쩍이지 않고, 저절로 끝난다', () => {
+  assert.equal(phase(0), 'wait'); assert.equal(phase(SHOW.wait), 'white'); assert.equal(phase(SHOW.end + 1), 'end'); let n = 0, was = '';
+  for (let t = SHOW.wait; t < SHOW.wait + 36000; t += 20) { const p = phase(t); if (p === 'white' && was !== p) n++; was = p; } assert.equal(n, 10);
 });

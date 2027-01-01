@@ -49,7 +49,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);
 let gl, U = {}, G = {};
 const lampAt = (x, y) => { const dx = (x - G.P[0]) / G.A, dy = (y - G.P[1]) / G.A, r = dx * dx + dy * dy, S = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }; return (S(1.25, 0.15, Math.max(0, Math.abs(dx) - 20) / (Math.max(0, Math.abs(dy) - 26) + 10)) * S(20, 44, Math.abs(dy)) * 0.7 + 0.85) / (r / ((G.M[2] / G.A) ** 2 * 1.3) + 1); };
 // 오늘 시각과 큰 글씨가 겹치지 않게, 글씨 두 줄이 들어갈 만큼 벽 그림을 내린다
-const above = () => { const t = $('tonight'), n = parseFloat(getComputedStyle($('sub')).fontSize); return t ? t.offsetTop + t.offsetHeight + 14 + $('head').offsetHeight + 6 + n * 2.9 + 16 : 0; };
+const above = () => { const t = $('tonight'), n = parseFloat(getComputedStyle($('sub')).fontSize); return t && stage.contains(t) ? t.offsetTop + t.offsetHeight + 14 + $('head').offsetHeight + 6 + n * 2.9 + 16 : 0; };
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight, k = Math.min(devicePixelRatio || 1, 2), bar = $('bar').offsetHeight, room = h - bar;
   const wide = w > h, mw = Math.min(wide ? w * 0.60 : w - 32, (room * (h < 520 ? 0.44 : wide ? 0.43 : 0.42)) * 16 / 9), mh = mw * 9 / 16, low = h < 520;

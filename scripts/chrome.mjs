@@ -44,8 +44,9 @@ export async function openChrome(chrome = process.env.CHROME) {
 }
 
 // 대답을 기다리는 가장 긴 시간(밀리초). 띄울 때와 한 번 시킨 일
-const START = 30000;
-const ANSWER = 60000;
+const SLOW = Number(process.env.CHROME_SLOW) || 1; // 다른 일로 바쁜 컴퓨터에서는 CHROME_SLOW=5처럼 넣어 더 기다린다
+const START = 30000 * SLOW;
+const ANSWER = 60000 * SLOW;
 const within = (job, ms, what) => { let t; return Promise.race([job, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what} ${ms / 1000}초 동안 대답이 없습니다.`)), ms); })]).finally(() => clearTimeout(t)); };
 
 async function open(chrome) {
@@ -58,7 +59,7 @@ async function connect(proc, clean) {
     let t = '';
     proc.stderr.on('data', (d) => { t += d; const m = t.match(/ws:\/\/\S+/); if (m) ok(m[0]); });
     proc.on('exit', () => no(new Error('크롬이 바로 꺼졌습니다.')));
-    setTimeout(() => no(new Error('크롬이 20초 안에 뜨지 않았습니다.')), 20000).unref();
+    setTimeout(() => no(new Error(`크롬이 ${20 * SLOW}초 안에 뜨지 않았습니다.`)), 20000 * SLOW).unref();
   });
   const ws = new WebSocket(wsUrl);
   await new Promise((r) => ws.addEventListener('open', r, { once: true }));

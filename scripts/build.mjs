@@ -8,7 +8,7 @@ const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k
 const out = arg('out', 'dist'), site = arg('site', 'http://127.0.0.1:4173').replace(/\/$/, ''), FIRST = 'cube26';
 const projectors = JSON.parse(await readFile('data/projectors.json', 'utf8'));
 const weeks = await Promise.all((await readdir('data/weeks')).sort().map(async (f) => JSON.parse(await readFile(`data/weeks/${f}`, 'utf8'))));
-const D = { projectors, sum: total(weeks), state: JSON.parse(await readFile('data/state.json', 'utf8')) }, LIB = ['light.mjs', 'dusk.mjs', 'room.mjs', 'switch.mjs', 'sky.mjs', 'notice.mjs', 'letter.mjs'], WEB = ['app.js', 'wall.js', 'myroom.js', 'letter.js', 'letter.css', 'style.css', 'icon.svg', 'forest.webp', 'title.woff2', 'demo.mp4'];
+const D = { projectors, sum: total(weeks), state: JSON.parse(await readFile('data/state.json', 'utf8')) }, LIB = ['light.mjs', 'dusk.mjs', 'room.mjs', 'switch.mjs', 'sky.mjs', 'notice.mjs', 'letter.mjs', 'hand.mjs'], WEB = ['app.js', 'hand.js', 'qr.svg', 'wall.js', 'myroom.js', 'letter.js', 'letter.css', 'style.css', 'icon.svg', 'forest.webp', 'title.woff2', 'demo.mp4'];
 const hash = createHash('sha256').update(JSON.stringify(D)); for (const f of [...LIB.map((l) => `lib/${l}`), ...WEB.map((w) => `web/${w}`)]) hash.update(await readFile(f));
 const version = hash.digest('hex').slice(0, 8), opt = { site, version, now: Date.now() }, urls = [''];
 await mkdir(`${out}/lib`, { recursive: true });
